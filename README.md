@@ -15,4 +15,8 @@ Today uses the local calendar. Eight Gītā lessons rotate independently of the 
 ## Krishna Guide
 Run node guide.test.mjs from the repository root with Node 22+. The static build excludes server files. For the SFE host install guide-route.ts as app/api/sfe/krishnaverse/guide/route.ts beside guide-api.mjs and guide-api.d.mts. Allow the exact /api/sfe/krishnaverse/guide path through the host domain dispatcher. Existing SFE session and body validation helpers are required.
 
-Server-only provider configuration must be provisioned outside the repository and web root. No browser keys. Only a verified account with affirmative consent may request a selected public Gita verse explanation. In-memory limits per server process are eight requests per account, sixty total per hour, and three concurrent. Restarts reset these limits. AI interpretations require human judgment. Ilangkural uses eleven editorial links to public Gita passages. No manuscript or free-form questions go to the provider.
+Ilangkural is by IK (Infinite Krishna). Public prompts are editorial companions. No private manuscript is used.
+
+DeepSeek is limited to explicit chat. The reader, daily content, topic shortcuts and nickname greeting run in the browser. Only verified accounts with consent may submit up to three recent questions for the selected passage. Never include personal details. The host supplies an English verse and optionally one public reflection. No search tools. The client renders edition links independently from generated text. AI interpretations can be inaccurate.
+
+Keep provider configuration outside the repo and web root. Limits per process are eight requests per account and sixty total per hour, three concurrent. Restart resets counters.

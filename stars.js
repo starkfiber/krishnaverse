@@ -332,7 +332,7 @@ function select(i,push=true){
  $('#error').textContent='';$('#name').textContent=r.title;$('#book').textContent=name+'　 /　'+(ik?'Reflection ':'BG ')+ref;
  document.title=name+' · '+(ik?'Reflection ':'BG ')+ref+' · Krishnaverse';
  $('#choose').textContent=(ik?'Theme '+c+' · Reflection ':'Chapter '+c+' · Verse ')+v+'　⌄';
- if(ik)$('#story').replaceChildren(el('small',r.theme),el('p',r.question));
+ if(ik)$('#story').replaceChildren(el('small',r.theme),el('p',r.question),el('p','Ilangkural by IK (Infinite Krishna) · Inspired by the Bhagavad Gītā. These companion questions explore its themes in daily life.'));
  else {
   const sa=el('p',r.sa);sa.lang='sa';
   $('#story').replaceChildren(sa,el('small','English · Annie Besant, 1922'),el('p',r.en),link('Wikisource contributors ↗',r.url),document.createTextNode(' · '),link('CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/'));
@@ -454,42 +454,77 @@ function guideInit(){
   if(!ta)for(const j of today?[i]:chapters[idx])box.append(el('small',rows[j].theme),el('p',rows[j].question));
   box.append(bridgeFor(r.ref),makeButton('Krishna Guide · '+ref,()=>explainVerse(ref,ta?'ta':'en')),readButton(r.ref));dialog.scrollTop=0
  }
- function explainVerse(ref,lang='en'){
-  show('Krishna Guide');box.className='reading';
-  const role=el('select'),language=el('select');
-  role.setAttribute('aria-label','Reading style');language.setAttribute('aria-label','Language');
-  for(const [key,label] of [['teacher','Explain the verse'],['companion','Apply it today'],['glossary','Define a term']])role.add(new Option(label,key));
-  language.add(new Option('English','en'));language.add(new Option('தமிழ்','ta'));language.value=lang;
-  const detail=el('p'),out=el('p');out.setAttribute('role','status');
-  const run=makeButton('',async()=>{
-    const ta=language.value==='ta';run.disabled=language.disabled=role.disabled=true;
-    out.textContent=ta?'காத்திருக்கவும்…':'Reading the passage…';
-    try{
-     const res=await fetch('/api/sfe/krishnaverse/guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref,language:language.value,persona:role.value,consent:true}),signal:AbortSignal.timeout(24000)});
-     if(!res.ok){
-      out.textContent=res.status===401?(ta?'முதலில் உள்நுழையுங்கள்.':'Sign in to use AI guidance.'):res.status===429?(ta?'பிறகு முயலுங்கள்.':'The reading limit has been reached. Please try later.'):res.status===403?(ta?'மின்னஞ்சலை உறுதிப்படுத்துங்கள்.':'Check your email verification.'): 'Guidance is unavailable right now.';
-      if(res.status===401)out.append(document.createTextNode(' '),link(ta?'உள்நுழைக':'Sign in ↗','/kit/library'));return
-     }
-     const data=await res.json();if(data.ref!==ref||data.language!==language.value||!data.text)throw Error();
-     out.lang=data.language;out.textContent=(ta?'AI விளக்கம் · ':'AI reflection · ')+data.text;
-     if(out.isConnected&&dialog.open)listen(data.text,data.language)
-    }catch{out.textContent=ta?'பிறகு முயலுங்கள்.':'Please try again later.'}
-    finally{run.disabled=language.disabled=role.disabled=false}
-  });
-  function copy(){
-   const ta=language.value==='ta';detail.lang=ta?'ta':'en';
-   detail.textContent=ta?'தேர்ந்தெடுத்த கீதைப் பாடலின் ஆங்கில மொழிபெயர்ப்பும் விளக்கத்திற்கான வழிமுறைகளும் மட்டும் DeepSeek சேவைக்கு அனுப்பப்படும். உள்நுழைவு தேவை.':'With your permission, DeepSeek receives the public English verse and reading instructions only. Sign-in required.';
-   run.textContent=ta?'DeepSeek மூலம் விளக்கம் பெறுக':'Allow DeepSeek and explain';
-   ['பாடலை விளக்குக','இன்று நடைமுறைப்படுத்துக','சொல்லின் பொருள்'].forEach((x,i)=>role.options[i].text=ta?x:['Explain the verse','Apply it today','Define a term'][i]);
-   out.textContent=''
+ function explainVerse(start,lang='en'){
+  window.speechSynthesis?.cancel();
+  show('Krishna Guide');box.className='reading chat';
+  const language=el('select'),nick=el('input'),welcome=el('p'),log=el('div'),quick=el('div'),form=el('form'),q=el('input'),send=el('button'),notice=el('label'),consent=el('input'),info=el('span'),status=el('p'),reset=el('button'),bar=el('div'),local=el('button');
+  let memory=[],ref=start,busy=false;
+  bar.className='actions';bar.append(language,reset);log.setAttribute('role','log');status.setAttribute('role','status');
+  language.add(new Option('English','en'));language.add(new Option('தமிழ்','ta'));language.value=lang;language.ariaLabel='Language';
+  nick.maxLength=30;nick.autocomplete='off';nick.dir='auto';welcome.className='welcome';
+  consent.type='checkbox';notice.append(consent,info);q.maxLength=360;q.required=true;q.autocomplete='off';
+  form.append(q,send);box.append(bar,nick,welcome,quick,log,status,notice,form,local);
+  const tr=(en,ta)=>language.value==='ta'?ta:en;
+  function greet(){
+   const n=nick.value.trim();
+   welcome.textContent=tr('Welcome, '+(n||'friend')+'. What is weighing on your mind today?', 'வணக்கம்'+(n?' '+n:'')+'! இன்று உங்கள் மனதில் என்ன ஓடுகிறது?')
   }
-  language.onchange=copy;role.onchange=copy;copy();
-  box.append(el('small','Bhagavad Gītā · '+ref),language,role,detail,run,out);
-  const a=el('a','Read '+ref+' →');a.href='/krishnaverse#'+ref;a.onclick=()=>dialog.close();box.append(a);dialog.scrollTop=0
+  function cite(node,id){
+   node.append(link(tr('Read Gītā ','கீதை ')+id+' ↗','/krishnaverse#'+id));
+   const i=bridges.findIndex(b=>b[0]===id);
+   if(i>=0)node.append(link(tr('Ilangkural · ','இளங்குறள் · ')+bridges[i][tr(1,3)]+' ↗','/krishnaverse/ilangkural#'+(i+1)+'.1'))
+  }
+  function turn(question,answer,id,label){
+   const item=el('section');item.lang=language.value;
+   item.append(el('strong',question),el('small',label),el('p',answer));cite(item,id);log.append(item);
+   item.scrollIntoView({block:'nearest'})
+  }
+  function draw(){
+   box.lang=language.value;greet();
+   reset.textContent=tr('Start over','மீண்டும் தொடங்குக');
+   nick.placeholder=nick.ariaLabel=tr('Your name, if you wish · stays here','விருப்பமிருந்தால் உங்கள் பெயர்');
+   quick.replaceChildren(el('small',tr('Explore together · Gītā ','கீதை · ')+ref));cite(quick,ref);
+   const b=bridges.find(x=>x[0]===ref);
+   if(b)quick.append(el('p',tr('Alongside Ilangkural by IK (Infinite Krishna) · ','இளங்குறள் · IK (Infinite Krishna) · ')+b[tr(2,4)]));
+   const tips=el('div');tips.className='actions';
+   for(const i of [0,1,5]){
+    const x=lessons[i],title=x[tr(1,4)];
+    tips.append(makeButton(title,()=>{ref=x[0];memory=[];draw();turn(title,tr(x[2]+' '+x[3],x[5]),ref,tr('Daily reading','தினச் சிந்தனை'))}))
+   }
+   quick.append(tips);
+   info.textContent=tr('Allow DeepSeek for this chat. Sends up to three recent questions on this passage and public reading material. Leave out personal details. Verified sign-in required.','இந்த உரையாடலுக்கு DeepSeek அனுமதி. இந்தப் பாடல் தொடர்பான கடைசி மூன்று கேள்விகளும் பொதுப் பாடப் பகுதிகளும் பகிரப்படும். தனிப்பட்ட தகவல்களைத் தவிர்க்கவும். உறுதிப்படுத்தப்பட்ட கணக்கு தேவை.');
+   q.placeholder=q.ariaLabel=tr('Ask about this reading…','இந்தப் பாடலைப் பற்றிக் கேளுங்கள்…');send.textContent=tr('Send','அனுப்பு');
+   local.textContent=tr('Browse without AI','AI இன்றி படிக்க');status.textContent=''
+  }
+  local.onclick=()=>ik?pause(pos,language.value==='ta'):ask();
+  reset.onclick=()=>{nick.value=q.value='';consent.checked=false;log.replaceChildren();memory=[];ref=start;draw();dialog.scrollTop=0};
+  language.onchange=draw;nick.oninput=greet;draw();dialog.scrollTop=0;
+  form.onsubmit=async e=>{
+   e.preventDefault();if(busy)return;
+   if(!consent.checked){status.textContent=tr('Choose whether to allow chat or browse without AI.','அனுமதி அளிக்கவும் அல்லது AI இன்றி படிக்கவும்.');consent.focus();return}
+   const question=q.value.trim();if(!question)return;
+   const messages=[...memory,question].slice(-3);
+   function lock(flag){busy=flag;for(const x of box.querySelectorAll('button,input,select'))x.disabled=flag}
+   lock(true);status.textContent=tr('Reading with you…','படிக்கிறேன்…');
+   try{
+    const res=await fetch('/api/sfe/krishnaverse/guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref,language:language.value,messages,consent:true}),signal:AbortSignal.timeout(24000)});
+    if(!log.isConnected||!dialog.open)return;
+    if(!res.ok){
+     status.textContent=res.status===401?tr('Sign in to chat. ','உள்நுழையவும். '):res.status===403?tr('Verify your email first.','மின்னஞ்சலை உறுதிசெய்யவும்.'):res.status===429?tr('Chat limit reached. Try again later.','சிறிது நேரம் கழித்து முயலவும்.'):res.status===400?tr('Use a short question without links or contact details.','இணைப்புகள் இல்லாமல் கேளுங்கள்.'):tr('Chat unavailable.','இப்போது உரையாட முடியவில்லை.');
+     if(res.status===401)status.append(link(tr('Sign in ↗','உள்நுழைக ↗'),'/kit/library'));return
+    }
+    const data=await res.json();if(data.ref!==ref||data.language!==language.value)throw Error();
+    if(data.outside){status.textContent=tr('Let’s stay with this passage. What would it mean in your day?','இந்தப் பாடலுக்கு வருவோம். இது உங்கள் நாளில் எப்படிப் பொருந்தும்?');return}
+    if(!data.text)throw Error();
+    status.textContent='';memory=messages;q.value='';turn(question,data.text,ref,tr('Krishna Guide · AI reflection','கிருஷ்ண வழிகாட்டி · AI சிந்தனை'))
+   }catch{status.textContent=tr('Please try again later.','பிறகு முயலுங்கள்.')}
+   finally{lock(false);if(status.textContent&&log.isConnected)status.scrollIntoView({block:'nearest'})}
+  }
+  dialog.addEventListener('close',()=>{memory=[];if(log.isConnected)box.replaceChildren()},{once:true})
  }
  $('#explain').onclick=()=>explainVerse(ik?bridges[parseInt(rows[pos].ref)-1][0]:rows[pos].ref);
- if(ik){guide.textContent='A moment to pause';guide.onclick=()=>pause(pos)}
- else guide.onclick=ask;
+ guide.textContent='Chat with Krishna ↗';guide.onclick=()=>$('#explain').click();
+
 }
 
 async function init(){
