@@ -1,6 +1,7 @@
 const $=q=>document.querySelector(q), el=(tag,t='')=>{let e=document.createElement(tag);e.textContent=t;return e};
 const ik=location.pathname.includes('ilangkural'),name=ik?'IlangKural':'Bhagavad Gītā',fallback=ik?'1.1':'2.47';
 const dialog=$('dialog'),box=$('#content'),stage=$('#stage'),anim=$('#play');
+const book=ik&&!/^#\d/.test(location.hash),pairs=[["1.1", "13.31", "Many lives unfold from one source. Where do you sense that kinship?", "ஒரே மூலத்திலிருந்து பல உயிர்கள் தோன்றுகின்றன. அந்த உறவை எங்கே உணர்கிறீர்கள்?"], ["1.2", "10.11", "What can grace illuminate that cleverness alone leaves dark?", "அறிவுச் சாமர்த்தியத்தால் விளங்காத எதை அருள் தெளிவாக்குகிறது?"], ["1.3", "6.19", "Picture a lamp sheltered from wind. What would shelter your attention?", "காற்றில்லா இடத்தில் ஒரு விளக்கு. உங்கள் கவனத்துக்கு எது அரணாகும்?"], ["1.4", "18.61", "Where would you look for Krishna if you began with your own heart?", "உங்கள் இதயத்திலிருந்து தொடங்கினால் கிருஷ்ணரை எங்கே தேடுவீர்கள்?"], ["1.5", "3.38", "Smoke hides a flame. Which longing clouds your judgment?", "புகை தீயை மறைக்கிறது. எந்த ஆசை உங்கள் தெளிவை மறைக்கிறது?"], ["1.6", "6.20", "As thought grows quiet, what does the Self come to see?", "எண்ணங்கள் அடங்கும்போது ஆத்மா எதைக் காண்கிறது?"], ["1.7", "6.21", "Can a joy beyond the senses be recognised without being seen?", "புலன்களைக் கடந்த இன்பத்தைக் காணாமலே உணர முடியுமா?"], ["1.8", "6.18", "Can even the wish for stillness keep the mind busy?", "அமைதிக்கான ஆசையும் மனதை அலைக்கழிக்குமா?"], ["1.9", "13.16", "Near and far, within and beyond. Where does your search begin?", "அருகிலும் தொலைவிலும், உள்ளும் புறமும். உங்கள் தேடல் எங்கே தொடங்குகிறது?"], ["1.10", "13.18", "What makes light itself knowable? Follow that question into the heart.", "ஒளியையே அறியச் செய்வது எது? அந்தக் கேள்வியுடன் இதயத்துள் செல்லுங்கள்."], ["2.1", "2.69", "What might an inwardly awake person notice that a busy world misses?", "பரபரப்பான உலகம் கவனிக்காத எதை அகத்தில் விழித்தவர் காண்பார்?"], ["2.2", "2.67", "One wandering sense can steer a life. What steered your day?", "ஒரு புலன் அலைந்தாலும் பாதை மாறலாம். இன்று உங்களை வழிநடத்தியது எது?"], ["2.3", "5.16", "When understanding dawns, which mistaken image falls away?", "தெளிவு பிறக்கும்போது எந்தத் தவறான தோற்றம் மறைகிறது?"], ["2.4", "3.27", "When you say I did this, whose unseen work disappears?", "நான் செய்தேன் எனும்போது யாருடைய உழைப்பு மறைந்துவிடுகிறது?"], ["2.5", "13.2", "The body is a field. Who knows what moves within it?", "உடல் ஒரு களம். அதில் நிகழ்வதை அறிவது யார்?"], ["2.6", "2.71", "Notice the peace of loosening one claim of ownership.", "ஒன்றை என்னுடையது எனப் பிடித்திருப்பதை விடும்போது எழும் அமைதியைக் கவனியுங்கள்."], ["2.7", "6.10", "What can solitude teach when there is nobody to impress?", "யாரையும் கவர வேண்டாத தனிமை என்ன கற்றுத் தருகிறது?"], ["2.8", "6.24", "Trace a craving back to the picture you built in your mind.", "ஓர் ஆசையைப் பின்தொடர்ந்து மனம் வரைந்த காட்சியைப் பாருங்கள்."], ["2.9", "13.23", "A thought passes. Does the witness pass with it?", "ஓர் எண்ணம் கடக்கிறது. அதைக் காணும் சாட்சியும் கடந்துவிடுகிறதா?"], ["2.10", "13.3", "What changes if the knower in every field is one?", "ஒவ்வொரு களத்திலும் அறிவது ஒருவரே எனில் என்ன மாறும்?"], ["3.1", "14.7", "How does the need to keep achieving become a bond?", "சாதித்துக்கொண்டே இருக்க வேண்டும் என்ற தேவை எப்படிப் பிணைப்பாகிறது?"], ["3.2", "12.13", "Can care grow deeper when possession loosens?", "உரிமை கொண்டாடுவது குறைந்தால் அக்கறை ஆழமாகுமா?"], ["3.3", "3.9", "Which task could you turn into an offering today?", "இன்று எந்த வேலையை அர்ப்பணிப்பாக மாற்றலாம்?"], ["3.4", "2.22", "As clothes wear out, what endures through a change of body?", "ஆடை பழுதடைவதுபோல் உடல் மாறும்போது நிலைப்பது எது?"], ["3.5", "5.21", "What joy remains when the thing you enjoyed is gone?", "மகிழ்ச்சி தந்த பொருள் அகன்ற பின்னும் எந்த இன்பம் நிலைக்கிறது?"], ["3.6", "4.20", "The work is finished. Are you still waiting for its reward?", "வேலை முடிந்தது. மனம் இன்னும் பலனை எதிர்பார்க்கிறதா?"], ["3.7", "5.12", "What weight lifts when you release the fruit of effort?", "முயற்சியின் பலனை விட்டுவிடும்போது எந்தச் சுமை குறைகிறது?"], ["3.8", "2.71", "If you set down the word mine, what are you afraid of losing?", "என்னுடையது என்பதை விட்டால் எதை இழக்க அஞ்சுகிறீர்கள்?"], ["3.9", "9.22", "How does trust in Krishna change the way you carry uncertainty?", "கிருஷ்ணரிடம் உள்ள நம்பிக்கை நிச்சயமின்மையைத் தாங்க எப்படி உதவுகிறது?"], ["3.10", "6.35", "Practice brings us back. What does detachment let us leave behind?", "பயிற்சி நம்மை மீண்டும் அழைக்கிறது. பற்றின்மை எதை விட்டுச் செல்ல உதவுகிறது?"], ["4.1", "17.16", "Can silence become a discipline of the heart as well as the tongue?", "மௌனம் நாவுடன் மனதுக்கும் தவமாக முடியுமா?"], ["4.2", "17.15", "What would a promise sound like if every word had to be true and useful?", "ஒவ்வொரு சொல்லும் உண்மையும் பயனும் கொண்டால் உங்கள் வாக்குறுதி எப்படி இருக்கும்?"], ["4.3", "12.13", "Does your quiet make more room for someone else’s pain?", "உங்கள் அமைதி பிறரின் வலியை உணர இடமளிக்கிறதா?"], ["4.4", "15.15", "When a forgotten truth returns, what does Krishna say of memory?", "மறந்த உண்மை மீண்டும் நினைவுக்கு வரும்போது நினைவின் மூலமாகக் கிருஷ்ணர் எதைக் கூறுகிறார்?"], ["4.5", "5.24", "Where does someone at peace find their light?", "அமைதி பெற்றவர் தம் ஒளியை எங்கே காண்கிறார்?"], ["4.6", "16.1", "What fear would you face to keep your heart clear?", "உள்ளம் தூய்மையாக இருக்க எந்த அச்சத்தை எதிர்கொள்வீர்கள்?"], ["4.7", "10.38", "Why might Krishna name silence among the things most carefully kept?", "காக்கப்படும் இரகசியங்களுடன் மௌனத்தைக் கிருஷ்ணர் ஏன் இணைக்கிறார்?"], ["4.8", "15.1", "The tree has roots above. What nourishes the virtues others see?", "வேர்கள் மேலிருக்கும் மரம். பிறர் காணும் நற்பண்புகளுக்கு ஊட்டம் தருவது எது?"], ["4.9", "9.18", "What would you do differently with the Lord as witness?", "இறைவன் சாட்சியாக இருக்கிறார் என்ற உணர்வில் எதை வேறுவிதமாகச் செய்வீர்கள்?"], ["4.10", "2.16", "How do you distinguish what endures from what only appears to last?", "நிலையானதையும் நிலைப்பதுபோல் தோன்றுவதையும் எப்படி வேறுபடுத்துவீர்கள்?"], ["5.1", "9.27", "Gather one meal, one gift and one task into an offering to Krishna.", "ஓர் உணவு, ஒரு கொடை, ஒரு செயல். மூன்றையும் கிருஷ்ணருக்கு அர்ப்பணியுங்கள்."], ["5.2", "18.38", "When does a sweet beginning leave a bitter cost?", "இனிய தொடக்கம் எப்போது கசப்பான விளைவைத் தருகிறது?"], ["5.3", "18.46", "How might tending to your ordinary work become worship?", "அன்றாடப் பணியை அக்கறையுடன் செய்வதே வழிபாடாக முடியுமா?"], ["5.4", "10.11", "Where does compassion enter the work of clearing confusion?", "குழப்பத்தை நீக்கும் பணியில் கருணைக்கு என்ன இடம்?"], ["5.5", "5.10", "Water slips from a lotus leaf. What can slip from your work?", "தாமரை இலையில் நீர் ஒட்டுவதில்லை. உங்கள் செயலில் எது ஒட்டாமல் போகலாம்?"], ["5.6", "2.70", "Rivers enter the ocean. Can a desire arrive without carrying you away?", "கடலில் ஆறுகள் கலக்கின்றன. ஆசை வந்தாலும் அதில் அடித்துச் செல்லப்படாமல் இருக்க முடியுமா?"], ["5.7", "4.19", "What does the fire of knowledge change about the work you begin?", "ஞானத்தின் நெருப்பு நீங்கள் தொடங்கும் செயலை எப்படி மாற்றுகிறது?"], ["5.8", "2.48", "Can you give equal care to the work after victory and after defeat?", "வெற்றிக்குப் பிறகும் தோல்விக்குப் பிறகும் ஒரே அக்கறையுடன் உழைக்க முடியுமா?"], ["5.9", "12.7", "Who reaches down to lift the devotee from the ocean of mortality?", "மரணக் கடலிலிருந்து பக்தரைக் கரையேற்றுவது யார்?"], ["5.10", "18.66", "What burden are you ready to bring to Krishna for shelter?", "எந்தச் சுமையுடன் கிருஷ்ணரைச் சரணடைய விரும்புகிறீர்கள்?"], ["6.1", "6.10", "Whose expectations grow quiet when you sit alone?", "தனியே அமரும்போது யாருடைய எதிர்பார்ப்புகள் அமைதியாகின்றன?"], ["6.2", "5.27", "Notice the meeting of outward attention and inward breath.", "புறக் கவனமும் உள்வரும் மூச்சும் சந்திக்கும் தருணத்தைக் கவனியுங்கள்."], ["6.3", "6.27", "What kind of happiness becomes audible when restlessness settles?", "மன அலைச்சல் அடங்கும்போது எத்தகைய இன்பம் புலப்படுகிறது?"], ["6.4", "6.34", "Arjuna compares the mind to wind. When did it feel like that today?", "மனத்தைக் காற்றுடன் ஒப்பிடுகிறான் அர்ஜுனன். இன்று எப்போது அப்படி உணர்ந்தீர்கள்?"], ["6.5", "13.14", "Where might you recognise divine presence in ordinary hands at work?", "உழைக்கும் கரங்களில் தெய்வத்தின் இருப்பை எங்கே உணர்கிறீர்கள்?"], ["6.6", "6.26", "When memory or anticipation pulls you away, what helps you return?", "நினைவோ எதிர்பார்ப்போ இழுத்துச் செல்லும்போது திரும்பி வர எது உதவுகிறது?"], ["6.7", "8.7", "Which moment of work can also become remembrance?", "பணியின் எந்தத் தருணம் இறைநினைவாகவும் மலரலாம்?"], ["6.8", "6.25", "What becomes possible if stillness comes little by little?", "அமைதி சிறிது சிறிதாக வந்தால் எது சாத்தியமாகும்?"], ["6.9", "18.53", "Which softens first when pride loosens, your voice or your judgment?", "செருக்கு குறையும்போது முதலில் மென்மையாவது குரலா, மதிப்பீடா?"], ["6.10", "10.32", "Of all that you study, what helps you know the one studying?", "நீங்கள் கற்பவற்றில் கற்பவரையே அறிய உதவுவது எது?"], ["7.1", "12.13", "How does compassion change the first word you say to a stranger?", "கருணை ஓர் அந்நியரிடம் பேசும் முதல் சொல்லை எப்படி மாற்றுகிறது?"], ["7.2", "16.2", "When anger rises, which matters more, winning or refusing to wound?", "கோபம் எழும்போது வெல்வதா, காயப்படுத்தாமல் இருப்பதா முக்கியம்?"], ["7.3", "17.15", "Can the truth reach someone more deeply when spoken gently?", "மென்மையாகச் சொல்லும் உண்மை இன்னும் ஆழமாகச் சென்றடையுமா?"], ["7.4", "17.16", "What space does silence give you before a hurried reply?", "அவசரப் பதிலுக்கு முன் மௌனம் தரும் இடைவெளி எதற்கு உதவும்?"], ["7.5", "17.15", "Which helpful word might still be growing in someone long after you spoke?", "நீங்கள் சொன்ன எந்த நற்சொல் இன்றும் ஒருவருள் வளர்ந்துகொண்டிருக்கலாம்?"], ["7.6", "2.63", "What slips from memory when anger takes over a conversation?", "உரையாடலைக் கோபம் ஆளும்போது எது நினைவிலிருந்து நழுவுகிறது?"], ["7.7", "10.25", "What does the repeated sound of a prayer awaken in you?", "மீண்டும் மீண்டும் ஒலிக்கும் பிரார்த்தனை உங்களுள் எதை எழுப்புகிறது?"], ["7.8", "12.19", "How does silence steady you when praise turns to blame?", "புகழ்ச்சி பழியாக மாறும்போது மௌனம் எப்படி உறுதி தருகிறது?"], ["7.9", "3.21", "What will others learn by watching whether your actions honour your words?", "சொல்லைக் காப்பதில் உங்கள் செயலைப் பார்த்துப் பிறர் என்ன கற்பார்கள்?"], ["7.10", "8.13", "As many words fall quiet, what does the sound of Om recall?", "பல சொற்கள் அடங்கும்போது ஓம் என்னும் ஒலி எதை நினைவூட்டுகிறது?"], ["8.1", "8.20", "What remains when the world of visible forms dissolves?", "காணும் உருவங்கள் மறையும்போது எது நிலைக்கிறது?"], ["8.2", "5.28", "What freedom could begin as fear, desire and anger loosen?", "அச்சமும் ஆசையும் கோபமும் தளரும்போது என்ன விடுதலை பிறக்கும்?"], ["8.3", "2.65", "As the heart grows calm, what becomes easier to discern?", "உள்ளம் அமைதியடையும்போது எதைத் தெளிவாக உணர முடிகிறது?"], ["8.4", "2.56", "Can sorrow move through you without uprooting your steadiness?", "மனவுறுதியை வேரோடு சாய்க்காமல் துயரம் உங்களைக் கடந்து செல்ல முடியுமா?"], ["8.5", "12.7", "A river travels by its own current. Where in this passage does help come from?", "ஆறு தன் ஓட்டத்தில் செல்கிறது. இந்தப் பாடலில் உதவி எங்கிருந்து வருகிறது?"], ["8.6", "12.8", "What changes when thought and understanding turn together toward Krishna?", "மனமும் அறிவும் ஒன்றாகக் கிருஷ்ணரை நோக்கும்போது என்ன மாறுகிறது?"], ["8.7", "6.22", "Which inner discovery could change the value of everything else?", "எந்த அகக் கண்டுபிடிப்பு மற்ற அனைத்தின் மதிப்பையும் மாற்றக்கூடும்?"], ["8.8", "8.21", "How does a lasting home differ from a place that time can take away?", "காலம் பறிக்கக்கூடிய இடத்திலிருந்து நிலையான இருப்பிடம் எப்படி வேறுபடுகிறது?"], ["8.9", "6.29", "What does it mean to see oneself in others and others in oneself?", "பிறரில் தன்னையும் தன்னுள் பிறரையும் காண்பதன் பொருள் என்ன?"], ["8.10", "15.6", "Which destination does Krishna describe as a journey without return?", "எங்கிருந்து மீண்டும் திரும்புவதில்லை என்று கிருஷ்ணர் கூறுகிறார்?"], ["9.1", "4.10", "How might knowledge loosen fear and anger together?", "ஞானம் அச்சத்தையும் கோபத்தையும் எப்படி ஒருசேரத் தளர்த்தும்?"], ["9.2", "3.39", "Have you known a desire that grew each time you fed it?", "நிறைவேற்றும் ஒவ்வொரு முறையும் வளர்ந்த ஆசையை அறிந்திருக்கிறீர்களா?"], ["9.3", "6.35", "What small repeated effort could turn the current of your mind?", "எந்தச் சிறிய தொடர் முயற்சி மனத்தின் ஓட்டத்தை மாற்றும்?"], ["9.4", "16.21", "What happens when wanting, anger and greed share a doorway?", "ஆசையும் கோபமும் பேராசையும் ஒரே வாசலில் சந்தித்தால் என்ன நிகழும்?"], ["9.5", "2.14", "What helps you endure a difficult season while it passes?", "கடினமான காலம் கடக்கும்வரை தாங்கிக்கொள்ள எது உதவுகிறது?"], ["9.6", "18.53", "What can you see in another person when pride no longer blocks the view?", "செருக்கு பார்வையை மறைக்காதபோது பிறரிடம் எதைக் காண்கிறீர்கள்?"], ["9.7", "5.15", "What is already present beneath the confusion that conceals knowledge?", "அறிவை மறைக்கும் மயக்கத்தின் கீழ் ஏற்கெனவே இருப்பது எது?"], ["9.8", "4.38", "Why might clarity take time even when we long for it now?", "இப்போதே ஏங்கினாலும் தெளிவு பெற ஏன் காலம் தேவைப்படலாம்?"], ["9.9", "10.11", "Who lights the lamp within when darkness feels deepest?", "இருள் அடர்ந்திருக்கும்போது அகத்தில் விளக்கேற்றுவது யார்?"], ["9.10", "3.42", "Beyond the senses and mind, where does this inward journey lead?", "புலன்களையும் மனதையும் கடந்து இந்த அகப்பயணம் எங்கே செல்கிறது?"], ["10.1", "3.9", "When does ordinary labour become yajña, a sacred offering?", "அன்றாட உழைப்பு எப்போது யாகமாக, புனித அர்ப்பணிப்பாக மாறுகிறது?"], ["10.2", "3.35", "How do you recognise your own duty among so many worthy paths?", "பல நல்ல வழிகளில் உங்களுக்குரிய கடமையை எப்படி அறிகிறீர்கள்?"], ["10.3", "6.22", "What kind of rootedness can hold through deep sorrow?", "ஆழ்ந்த துயரத்திலும் எத்தகைய உறுதி தாங்கி நிற்கும்?"], ["10.4", "6.5", "When does the very thing that holds you steady begin to hold you back?", "தாங்கி நிற்கும் ஒன்றே எப்போது உங்களைத் தடுக்கத் தொடங்குகிறது?"], ["10.5", "18.26", "Can courage and effort remain steady when success is uncertain?", "வெற்றி உறுதியில்லாதபோதும் துணிவும் முயற்சியும் நிலைக்குமா?"], ["10.6", "18.33", "What steadies mind, breath and senses when the world feels unsettled?", "உலகம் கலங்கும்போது மனம், மூச்சு, புலன்களை நிலைநிறுத்துவது எது?"], ["10.7", "5.25", "How might inward peace become concern for the welfare of all?", "அக அமைதி எப்படி எல்லா உயிர்களின் நலனிலும் அக்கறையாக மலரும்?"], ["10.8", "18.46", "What would change if the work of your hands were worship?", "உங்கள் கரங்களின் பணியே வழிபாடு என்றால் என்ன மாறும்?"], ["10.9", "18.58", "Where does trust belong when you cannot see beyond the next obstacle?", "அடுத்த தடைக்கு அப்பால் காண முடியாதபோது நம்பிக்கைக்கு என்ன இடம்?"], ["10.10", "10.32", "What joins the beginning, middle and end of a life?", "வாழ்வின் தொடக்கம், நடுவு, முடிவு இவற்றை இணைப்பது எது?"], ["11.1", "5.16", "Which shadow lifts when knowledge begins to shine?", "ஞானம் ஒளிரத் தொடங்கும்போது எந்த நிழல் விலகுகிறது?"], ["11.2", "6.32", "Whose happiness would you protect as carefully as your own?", "யாருடைய மகிழ்ச்சியை உங்களுடையதைப் போலப் பாதுகாப்பீர்கள்?"], ["11.3", "12.18", "Can you meet friend and opponent with the same steadiness?", "நண்பரையும் எதிரியையும் ஒரே மனநிலையில் சந்திக்க முடியுமா?"], ["11.4", "12.13", "What becomes of anger when you make room for forgiveness?", "மன்னிப்புக்கு இடம் தரும்போது கோபம் என்னவாகிறது?"], ["11.5", "10.22", "Why might a sung Veda speak to someone who hears harmony in the cosmos?", "பிரபஞ்சத்தில் இசையைக் கேட்பவரைப் பாடப்படும் வேதம் ஏன் ஈர்க்கிறது?"], ["11.6", "18.6", "After releasing attachment, which acts of care still ask to be done?", "பற்றை விட்ட பின்னும் எந்த அன்புச் செயல்களைச் செய்ய வேண்டியுள்ளது?"], ["11.7", "18.54", "How does the joy of unity change the way you regard every being?", "ஒன்றிப்பின் மகிழ்ச்சி ஒவ்வோர் உயிரையும் பார்க்கும் விதத்தை எப்படி மாற்றுகிறது?"], ["11.8", "11.16", "Arjuna cannot find an edge to the form before him. What happens to perspective?", "முன்னிருக்கும் உருவத்தின் எல்லையை அர்ஜுனனால் காண முடியவில்லை. பார்வை எப்படி மாறுகிறது?"], ["11.9", "13.28", "What would you do differently if you saw the same Lord in every life?", "எல்லா உயிரிலும் ஒரே இறைவனைக் கண்டால் எதை வேறுவிதமாகச் செய்வீர்கள்?"], ["11.10", "18.20", "Can you honour the differences between forms while seeing one life within them?", "வடிவங்களின் வேறுபாடுகளை மதித்தபடியே அவற்றுள் ஒருமையைக் காண முடியுமா?"]],titles=[["Light Within", "அகத்தின் ஒளி"], ["Self-Awareness", "தன்னை அறிதல்"], ["Detachment", "பற்றின்மை"], ["Inner Truth", "அக உண்மை"], ["Karma Yoga", "கர்ம யோகம்"], ["Mindfulness", "விழிப்புணர்வு"], ["Speech with Compassion", "கருணை மொழி"], ["Eternal Union", "நித்திய ஒன்றிப்பு"], ["The Inner Fire", "அக நெருப்பு"], ["Living Dharma", "தர்ம வாழ்வு"], ["The Cosmic Vision", "பிரபஞ்ச தரிசனம்"]];let edition;
 // Original prompts. Coordinates belong only to this experience.
 const themes=(ik?[
  ['Listening','What did someone leave unsaid today?'],
@@ -321,7 +322,7 @@ function weave(){
 function link(label,url){const a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
 const lenses=['Notice','Reconsider','Practise'];
 let rows,chapters,pos=0,draw=()=>{},saved=new Set();
-const storage=ik?'kv-reflections-v1-ik':'kv-besant-1922';
+const storage=book?'kv-ik-book-1':ik?'kv-reflections-v1-ik':'kv-besant-1922';
 function makeButton(text,fn){let b=el('button',text);b.onclick=fn;return b}
 function show(title){box.lang='en';box.className='';$('#title').textContent=title;box.replaceChildren();dialog.showModal()}
 $('#close').onclick=()=>dialog.close();
@@ -452,11 +453,16 @@ const pilgrimages=[
  ['remembrance','Remembrance','நினைவு',['6.26','8.7','8.13','9.27']],
  ['surrender','Surrender','சரணாகதி',['2.20','18.61','18.63','18.66','18.73']]
 ];
-const preferences='kv7.intent.'+(ik?'ik':'bg'),vault='kv7.reflections',languageKey='kv7.language';
+const preferences='kv7.intent.'+(book?'bk':ik?'ik':'bg'),vault='kv7.reflections',languageKey='kv7.language';
 function pref(key){try{return localStorage.getItem(key)}catch{return null}}
 function remember(key,value){try{localStorage.setItem(key,value);return true}catch{return false}}
 function words(en,ta){return tamil?ta:en}
 function languageUI(){
+ $('#chant').textContent=words('Chant','ஓது');
+ $('#ik').textContent=words('Ilangkural','இளங்குறள்');$('#bg').textContent=words('Bhagavad Gītā','பகவத் கீதை');
+ if(!ik)$('#counts').textContent=words('18 chapters · 701 verses','18 அத்தியாயங்கள் · 701 பாடல்கள்');
+ $('#lng').textContent=tamil?'EN':'தமிழ்';$('#dock').lang=tamil?'ta':'en';
+ $('#hear').textContent=words('Listen','கேட்க');
  $('#today').textContent=words('☼ Today','☼ இன்று');
  $('#journal').textContent=words('My journal','என் குறிப்புகள்');
  $('#guide').textContent=words('Guide ↗','வழிகாட்டி ↗');
@@ -474,7 +480,7 @@ function smallBloom(j,n){
  }return svg
 }
 function dailyWisdom(){
- const d=new Date(),list=ik?bridges:pilgrimages;
+ const d=new Date(),list=book?titles:ik?bridges:pilgrimages;
  let choice=Number(pref(preferences)??-1);
  if(!Number.isInteger(choice)||choice<0||choice>=list.length)choice=-1;
  function render(){
@@ -482,18 +488,18 @@ function dailyWisdom(){
   const change=makeButton(words('தமிழ்','English'),()=>{languageChange();render()});
   const sel=el('select');sel.ariaLabel=words('What would you like to nurture?','எதை வளர்க்க விரும்புகிறீர்கள்?');
   sel.add(new Option(words('A little of everything','அனைத்திலிருந்தும்'),'-1'));
-  list.forEach((p,i)=>sel.add(new Option(p[tamil?(ik?3:2):1],String(i))));
+  list.forEach((p,i)=>sel.add(new Option(book?p[+tamil]:p[tamil?(ik?3:2):1],String(i))));
   sel.value=String(choice);
   sel.onchange=()=>{choice=Number(sel.value);if(!remember(preferences,String(choice))){render();box.append(el('p',words('Just for today. This choice could not be saved.','இன்றைக்கு மட்டும். தேர்வைச் சேமிக்க முடியவில்லை.')))}else render()};
-  const i=choice<0?dayIndex(d,list.length):choice,x=list[i],ids=ik?[0,1,2]:x[3],j=dayIndex(d,ids.length),ref=ik?(i+1)+'.'+(j+1):ids[j];
+  const i=choice<0?dayIndex(d,list.length):choice,x=list[i],ids=book?chapters[i]:ik?[0,1,2]:x[3],j=dayIndex(d,ids.length),ref=ik?(i+1)+'.'+(j+1):ids[j];
   const note=ik?x:pathNotes[ref],k=tamil?3:0;
-  const title=ik?x[tamil?3:1]:note[k],body=ik?x[tamil?4:2]:note[k+1];
+  const title=book?x[+tamil]:ik?x[tamil?3:1]:note[k],body=book?rows[i*10+j].question:ik?x[tamil?4:2]:note[k+1];
   const prompts=[['Who comes to mind?','யார் உங்கள் நினைவுக்கு வருகிறார்?'],['Recall a moment yesterday when this mattered.','நேற்று இது முக்கியமாக இருந்த ஒரு தருணத்தை நினைவுகூருங்கள்.'],['What small act could carry this into your day?','இந்தச் சிந்தனையை இன்று எந்தச் சிறிய செயலால் வாழ முடியும்?']];
-  const practice=ik?prompts[j][+tamil]:note[k+2];
+  const practice=book?words('Read Gītā ','கீதை ')+rows[i*10+j].bg:ik?prompts[j][+tamil]:note[k+2];
   box.append(change,el('small',d.toLocaleDateString(tamil?'ta-IN':'en-GB',{day:'numeric',month:'long'})),el('label',sel.ariaLabel),sel,smallBloom(j,ids.length),el('h3',title),el('small',ik?'Ilangkural · IK (Infinite Krishna)':words('Gītā ','கீதை ')+ref),el('p',body),el('blockquote',practice),
-   makeButton(words('Write a reflection','குறிப்பு எழுதுக'),()=>journal(ref,practice)),
-   makeButton(words('Open the reading →','படிக்க →'),()=>{if(ik){select(i*3+j);$('#book').scrollIntoView()}else beginPath(i,j)}),
-   makeButton(words('More readings','மேலும் படிக்க'),()=>$('#moreDaily').click()));
+   makeButton(words('Write a reflection','குறிப்பு எழுதுக'),()=>journal(ref,book?body:practice)),
+   makeButton(words('Open the reading →','படிக்க →'),()=>{if(ik){select(i*(book?10:3)+j);$('article').scrollTop=0}else beginPath(i,j)}),
+   makeButton(words('More readings','மேலும் படிக்க'),()=>book?browse(i):$('#moreDaily').click()));
   dialog.scrollTop=0
  }
  render()
@@ -508,9 +514,9 @@ function journal(ref=rows[pos].ref,prompt=''){
  show(tr('My journal','என் குறிப்புகள்'));box.lang=tamil?'ta':'en';box.className='reading diary';
  const wrap=el('div'),pass=el('input'),confirm=el('input'),err=el('p'),open=el('button',exists?tr('Unlock','திறக்க'):tr('Begin','தொடங்குக'));
  let snapshot=pref(vault),key=null,records=[],timer,closed=false,dirty=false,salt;
- const context=ik?'Ilangkural':'Gītā',tag=context+' · '+ref;
+ const context=ik?'Ilangkural':'Gītā',tag=context+(book?' I':'')+' · '+ref;
  const bridge=ik?bridges[parseInt(ref)-1]:null;
- const thought=prompt||(ik?bridge[tamil?4:2]:pathNotes[ref]?.[tamil?5:2])||tr('What stays with you from this verse?','இந்தப் பாடலில் எது உங்கள் மனதில் நிலைக்கிறது?');
+ const thought=prompt||(book?rows.find(x=>x.ref===ref)?.question:ik?bridge[tamil?4:2]:pathNotes[ref]?.[tamil?5:2])||tr('What stays with you from this verse?','இந்தப் பாடலில் எது உங்கள் மனதில் நிலைக்கிறது?');
  function clear(){if(closed)return;closed=true;clearTimeout(timer);key=null;records=[];wrap.replaceChildren();pass.value=confirm.value='';dialog.removeEventListener('cancel',cancel);$('#close').onclick=()=>dialog.close();window.removeEventListener('pagehide',lock)}
  function lock(){clear();dialog.close()}
  function cancel(e){if(dirty&&!window.confirm(tr('Discard unsaved words?','சேமிக்காத குறிப்பை நீக்கவா?'))){e.preventDefault();return}lock()}
@@ -600,7 +606,7 @@ function pathsInit(){
   details.append(el('summary',tr('Read the verse','பாடலைப் படிக்க')+' · '+ref),sa,en,link('Annie Besant · 1922 ↗',verse.url));
   const actions=el('div');actions.className='walkActions';
   const last=j===ids.length-1,next=(i+1)%3;
-  actions.append(makeButton(j?'← '+tr('Back','பின்'):tr('Lotus','தாமரை'),()=>j?go(i,j-1):$('#pilgrim').scrollIntoView({block:'start'})),
+  actions.append(makeButton(j?'← '+tr('Back','பின்'):tr('Lotus','தாமரை'),()=>j?go(i,j-1):select(pos)),
    makeButton(last?i===2?tr('Rest here','இங்கே நிறைவு'):pilgrimages[next][1+Number(tamil)]+' →':tr('Continue','தொடர்க')+' →',()=>{
     if(!last)return go(i,j+1);if(i!==2)return go(next,0);
     panel.replaceChildren(el('h2',tr('For you, Krishna.','கிருஷ்ணா, உனக்கே.')),el('p',tr('May the work of these hands be an offering to you.','இந்தக் கரங்களின் செயல் உனக்கு அர்ப்பணமாகட்டும்.')),makeButton(tr('Return to the Lotus','தாமரைக்குத் திரும்புக'),()=>{select(pos);nav.scrollIntoView()}));panel.scrollIntoView({block:'start'})
@@ -609,9 +615,9 @@ function pathsInit(){
   panel.append(lang,smallBloom(j,ids.length),el('small',p[1+Number(tamil)]+'　'+(j+1)+' / '+ids.length),progress,h,
    el('small',tr('Reflection · Gītā ','சிந்தனை · கீதை ')+ref),el('p',r[k+1]),details,
    el('blockquote',r[k+2]),actions,makeButton(tr('Write a reflection','குறிப்பு எழுதுக'),()=>journal(ref)),makeButton(tr('Ask about this verse','இப்பாடலைப் பற்றிக் கேளுங்கள்'),()=>$('#explain').click()));
-  if(move){h.focus({preventScroll:true});panel.scrollIntoView({block:'start'})}
+  if(move){h.focus({preventScroll:true});$('article').scrollTop=0}
  }
- beginPath=go;toggle.onclick=languageChange;syncPath=()=>{if(walk)go(walk.i,walk.j,true);else labels()};
+ beginPath=go;toggle.onclick=languageChange;syncPath=()=>{if(walk)go(walk.i,walk.j,true);else {labels();if(rows[pos])select(pos,false)}};
  leavePath=()=>{walk=null;panel.hidden=true;labels()};
  resolvePath=()=>{
   const m=location.hash.match(/^#(duty|remembrance|surrender)\/([1-5])\/(ta|en)$/);
@@ -623,13 +629,93 @@ function pathsInit(){
 }
 
 let leavePath=()=>{},resolvePath=()=>false;
+const taChapter='அர்ஜுனனின் துயரம்|ஞானமும் செயலும்|செயலின் பாதை|ஞானமும் வேள்வியும்|துறவு|தியானம்|இறையை அறிதல்|அழிவற்றது|ராஜ ரகசியம்|இறைவனின் வெளிப்பாடுகள்|விஸ்வரூபம்|பக்தி|களமும் அதை அறிபவரும்|மூன்று குணங்கள்|புருஷோத்தமன்|இரு இயல்புகள்|மூவகை நம்பிக்கை|விடுதலை'.split('|');
+const themesTogether=[["Light within is more than clarity for oneself. It changes how we recognise the life in another.", "அக ஒளி நமக்கு மட்டும் தெளிவு தருவதில்லை. பிறருள் உள்ள உயிரை நாம் காணும் விதத்தையும் அது மாற்றுகிறது."], ["A feeling can fill the mind. Can we also notice the one who is aware of it?", "ஒரு உணர்வு மனதை நிறைக்கலாம். அதை அறிபவரையும் நம்மால் கவனிக்க முடியுமா?"], ["Care asks for our attention. Attachment asks for a particular ending. Where do the two part ways?", "அக்கறை நம் கவனத்தைக் கேட்கிறது. பற்று ஒரு குறிப்பிட்ட முடிவைக் கேட்கிறது. இரண்டும் எங்கே பிரிகின்றன?"], ["Listen to the intention beneath a true statement. Is there kindness there too?", "உண்மையான சொல்லின் பின்னுள்ள நோக்கத்தைக் கவனியுங்கள். அங்கே அன்பும் உள்ளதா?"], ["The work may look the same from outside. What changes within when you offer it to Krishna?", "வெளியே செயல் ஒன்றாகவே தெரியலாம். அதைக் கிருஷ்ணருக்கு அர்ப்பணிக்கும்போது உள்ளே என்ன மாறுகிறது?"], ["Each time attention wanders, returning gently is itself the practice.", "கவனம் சிதறும் ஒவ்வொரு முறையும் அதை மெதுவாகத் திருப்புவதே பயிற்சி."], ["Before choosing words, imagine receiving them. How does that change your voice?", "சொற்களைத் தேர்ந்தெடுக்கும் முன் அவற்றைக் கேட்பவராக உங்களை நினைத்துப் பாருங்கள். உங்கள் குரல் எப்படி மாறுகிறது?"], ["As forms come and go, what does it mean to remember the eternal in an ordinary moment?", "வடிவங்கள் தோன்றி மறையும்போது, ஒரு சாதாரண தருணத்தில் நிலையானதை நினைவுகூர்வது என்றால் என்ன?"], ["Notice what fuels the fire within. Can the same energy become the courage to change?", "அக நெருப்புக்கு எது எரிபொருளாகிறது? அதே ஆற்றல் மாறுவதற்கான துணிவாக முடியுமா?"], ["A duty takes shape in the person before you and the care you can give today.", "இன்று உங்கள் முன் இருப்பவருக்கு நீங்கள் தரக்கூடிய அக்கறையில் கடமை வடிவம் பெறுகிறது."], ["Bring the vastness of the vision back to one face. What does seeing unity ask of you now?", "பிரபஞ்சத்தின் விரிவை ஒரு முகத்தில் காணுங்கள். ஒருமையை உணர்ந்தபின் இப்போது என்ன செய்வீர்கள்?"]];
+function paired(r){
+ const story=$('#story'),tr=words;story.lang=tamil&&book?'ta':'en';
+ if(book){
+  const verse=edition.get(r.bg);
+  $('#book').textContent=tr('Ilangkural · Book One','இளங்குறள் · நூல் ஒன்று')+'　'+r.ref;
+  $('#name').textContent=r.title;
+  const by=el('span',tr('By IK · Infinite Krishna','ஆசிரியர் IK · Infinite Krishna')),prompt=el('p',r.question);prompt.lang=tamil?'ta':'en';
+  const a=el('a',tr('Read Gītā ','கீதை ')+r.bg+' ↗');a.href='/krishnaverse#'+r.bg;
+  const detail=el('details');detail.append(el('summary',tr('Read together','இணைத்துப் படிக்க')),el('p',verse.sa),el('p',verse.en),link('Annie Besant · 1922 ↗',verse.url),link('Wikisource · CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/'));
+  detail.querySelector('p').lang='sa';
+  detail.prepend(el('small',tr('A thread through this chapter','இந்த அத்தியாயத்தின் மையச் சிந்தனை')),el('p',themesTogether[parseInt(r.ref)-1][+tamil]),el('small',tr('Bhagavad Gītā','பகவத் கீதை')+' · '+r.bg));
+  story.replaceChildren(by,el('small',tr('For reflection','சிந்திக்க')),prompt,a,detail);
+  $('#choose').textContent=tr('Book One','நூல் ஒன்று')+' · '+r.ref+' ⌄';
+ }else if(!ik){
+  if(tamil&&pathNotes[r.ref]){const ta=el('p',pathNotes[r.ref][4]);ta.lang='ta';story.prepend(el('small','சிந்தனை'),ta)}
+  if(tamil){
+    const [c,v]=r.ref.split('.');
+    $('#name').lang='ta';$('#name').textContent=taChapter[c-1];
+    $('#choose').textContent='அத்தியாயம் '+c+' · பாடல் '+v+' ⌄';
+    $('#book').textContent='பகவத் கீதை · '+r.ref;
+   }
+   const matches=pairs.filter(p=>p[1]===r.ref);
+  if(matches.length){
+   const d=el('details');d.className='returning';d.append(el('summary',tr('Read alongside Ilangkural','இளங்குறளுடன் படிக்க')+' · '+matches.length));
+   for(const [id,,en,ta] of matches){const a=el('a',id+'　'+tr(en,ta));a.href='/krishnaverse/ilangkural#b/'+id;d.append(a)}
+   story.prepend(d)
+  }
+ }
+ $('#save').textContent=saved.has(r.uid)?tr('✓ Saved','✓ சேமித்தது'):tr('＋ Save','＋ சேமி');
+ $('article').scrollTop=0;window.speechSynthesis?.cancel();$('#hear').textContent=tr('Listen','கேட்க');
+}
+function toolSheet(){
+ show(words('Explore','தேடுக'));box.className='reading';
+ const actions=el('div');actions.className='actions';
+ const use=(name,id)=>makeButton(name,()=>{dialog.close();$(id).click()});
+ actions.append(use(words('Index','அட்டவணை'),'#choose'),use(words('Saved','சேமித்தவை'),'#saved'),use(words('About','அறிமுகம்'),'#source'));
+ if(ik){const a=el('a',book?words('Earlier reflections','முந்தைய சிந்தனைகள்'):words('Book One','நூல் ஒன்று'));a.href=book?'/krishnaverse/ilangkural#1.1':'/krishnaverse/ilangkural#b/1.1';actions.append(a)}
+ else actions.append(use(words('Paired readings','இணைப் பாடல்கள்'),'#reader'));
+ const search=el('form'),q=el('input');q.ariaLabel=q.placeholder=words('Number or word','எண் அல்லது சொல்');q.required=true;
+ search.append(q,el('button',words('Find','தேடு')));const msg=el('p');msg.role='status';
+ search.onsubmit=e=>{e.preventDefault();$('#find').value=q.value;$('#find').form.requestSubmit();msg.textContent=$('#error').textContent};
+ box.append(actions,search,msg);
+ if(!ik){box.append(el('small',words('Read together','இணைத்துப் படியுங்கள்')),...Array.from($('#paths').children,b=>makeButton(b.textContent,()=>b.click())))}
+ dialog.scrollTop=0
+}
+function arrange(){
+ const dock=el('div'),menu=makeButton('☰',toolSheet),lng=makeButton('',languageChange);
+ dock.id='dock';menu.ariaLabel='Menu';lng.id='lng';$('header').append(lng,menu);
+ const hear=makeButton('',()=>{
+  const r=rows[pos],voiceLang=tamil&&(book||walk||pathNotes[r.ref])?'ta':'en';
+  const phrase=walk?pathNotes[r.ref][tamil?4:1]:book?r.question:ik?r.question:voiceLang==='ta'?pathNotes[r.ref][4]:r.en;
+  function silent(){show(words('Listen','கேட்க'));box.append(el('p',words('A reading voice is unavailable on this device.','இந்தச் சாதனத்தில் வாசிக்கும் குரல் கிடைக்கவில்லை.')),el('p',phrase))}
+  if(!window.speechSynthesis)return silent();
+  if(speechSynthesis.speaking){speechSynthesis.cancel();hear.textContent=words('Listen','கேட்க');return}
+  const v=speechSynthesis.getVoices().find(x=>x.localService&&x.lang.toLowerCase().startsWith(voiceLang));if(!v)return silent();
+  const u=new SpeechSynthesisUtterance(phrase);u.voice=v;u.lang=v.lang;u.rate=.9;
+  u.onend=u.onerror=()=>hear.textContent=words('Listen','கேட்க');hear.textContent=words('Stop','நிறுத்து');speechSynthesis.speak(u)
+ });hear.id='hear';window.speechSynthesis?.getVoices();
+ dock.append($('#today'),hear,$('#guide'),$('#journal'));document.body.append(dock);
+ const buttons=$('.controls'),pane=el('section'),page=$('article');
+ pane.id='pane';page.before(pane);pane.append(page,buttons);
+ const chant=makeButton('',()=>{
+   show(words('Chant together','சேர்ந்து ஓதுவோம்'));
+   const sound=el('div',words('Oṁ','ஓம்'));sound.className='om';
+   const count=el('p'); count.role='status';
+   let i=0;
+   const repeat=makeButton(words('Begin','தொடங்கு'),()=>{
+    i=i%3+1;count.textContent=i+' / 3';
+    sound.getAnimations().forEach(a=>a.cancel());
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)sound.animate([{transform:'scale(.85)'},{transform:'scale(1.13)',textShadow:'0 0 30px gold',offset:.33},{transform:'scale(1)'}],{duration:5200});
+    repeat.textContent=i===3?words('Begin again','மீண்டும் தொடங்கு'):words('Repeat','மீண்டும்');
+   });
+   const a=el('a',words('Read Gītā 8.13','கீதை 8.13'));a.href='/krishnaverse#8.13';a.onclick=()=>dialog.close();
+   box.append(sound,el('p',words('Take a gentle breath. Let the sound fade into silence.','இயல்பாக மூச்சை இழுங்கள். ஒலி மெதுவாக மௌனத்தில் கரையட்டும்.')),count,repeat,a)
+ });chant.id='chant';dock.insertBefore(chant,$('#guide'));
+ if(book)$('#source').onclick=()=>{show(words('Ilangkural','இளங்குறள்'));box.append(el('p','IK · Infinite Krishna'),el('p',words('The numbers follow Book One. Each question is a companion to the work, paired with a passage from the Bhagavad Gītā.','எண்கள் முதல் நூலின் வரிசையில் உள்ளன. ஒவ்வொரு கேள்வியும் நூலுடன் சிந்திக்க உதவும் வகையில் ஒரு கீதைப் பாடலுடன் இணைக்கப்பட்டுள்ளது.')))};
+}
+
 function select(i,push=true){
  if(walk)leavePath();
 
  if(!rows[i])return;
  pos=i;dialog.close();let r=rows[i],ref=r.ref,[c,v]=ref.split('.');
- if(push&&location.hash!=='#'+ref)history.pushState(null,'','#'+ref);
- $('#error').textContent='';$('#name').textContent=r.title;$('#book').textContent=name+'　 /　'+(ik?'Reflection ':'BG ')+ref;
+ const hash=(book?'#b/':'#')+ref;if(push&&location.hash!==hash)history.pushState(null,'',hash);
+ $('#error').textContent='';$('#name').lang=book&&tamil?'ta':'en';$('#name').textContent=r.title;$('#book').textContent=name+'　 /　'+(ik?'Reflection ':'BG ')+ref;
  document.title=name+' · '+(ik?'Reflection ':'BG ')+ref+' · Krishnaverse';
  $('#choose').textContent=(ik?'Theme '+c+' · Reflection ':'Chapter '+c+' · Verse ')+v+'　⌄';
  if(ik)$('#story').replaceChildren(smallBloom(+v-1,3),el('small',r.theme),el('p',r.question),el('p','Ilangkural by IK (Infinite Krishna) · Inspired by the Bhagavad Gītā. These companion questions explore its themes in daily life.'));
@@ -637,14 +723,14 @@ function select(i,push=true){
   const sa=el('p',r.sa);sa.lang='sa';
   $('#story').replaceChildren(sa,el('small','English · Annie Besant, 1922'),el('p',r.en),link('Wikisource contributors ↗',r.url),document.createTextNode(' · '),link('CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/'));
  }
- const cross=bridgeFor(ref);if(cross){cross.className='bridge';$('#story').append(cross)}
+ const cross=book?null:bridgeFor(ref);if(cross){cross.className='bridge';$('#story').append(cross)}
  if(ik)$('#story').append(makeButton(words('Write a reflection','குறிப்பு எழுதுக'),()=>journal(ref)));
  $('#explain').textContent=ik?'Explore Gītā '+bridges[Number(c)-1][0]+' with Krishna Guide':'Krishna Guide · '+ref;
  $('#trail').textContent=ik?'Continue reflecting':r.guides?'Read together':'Explore this chapter';
  const paths=$('#paths');paths.replaceChildren();
  for(const e of r.edges){
    const other=rows[e.j];
-   const b=makeButton('',()=>{select(e.j);if(innerWidth<951)$('#book').scrollIntoView({block:'start'})});
+   const b=makeButton('',()=>{select(e.j);if(innerWidth<951)$('article').scrollTop=0});
    if(e.title){
      b.className='pair';
      b.append(el('strong',e.title),el('span',e.note),el('small','Read '+other.ref+' →'));
@@ -653,12 +739,12 @@ function select(i,push=true){
  }
  $('#prev').disabled=!i;$('#next').disabled=i===rows.length-1;$('#slider').value=i+1;$('#slider').setAttribute('aria-valuetext',ref);
  $('#reader').href='#'+rows[r.edges[0].j].ref;$('#reader').textContent=ik?'Next reflection →':'Browse paired readings';if(ik)$('#reader').href='#'+rows[(i+1)%rows.length].ref;else $('#reader').onclick=e=>{e.preventDefault();show('Paired readings');for(const [a,b,title] of readings)box.append(makeButton(a+' · '+b+'　'+title,()=>{select(rows.findIndex(x=>x.ref===a));$('#paths').scrollIntoView({block:'center'})}))};
- $('#total').textContent=saved.size;$('#save').textContent=saved.has(r.uid)?'✓ Saved':'＋ Save';$('#save').setAttribute('aria-pressed',saved.has(r.uid));draw()
+ $('#total').textContent=saved.size;$('#save').textContent=saved.has(r.uid)?'✓ Saved':'＋ Save';$('#save').setAttribute('aria-pressed',saved.has(r.uid));paired(r);draw()
 }
-function resolve(){if(resolvePath())return;let i=rows.findIndex(r=>r.ref===(location.hash.slice(1)||fallback));select(i<0?rows.findIndex(r=>r.ref===fallback):i,false);if(i<0)$('#error').textContent='We couldn’t find that passage. Showing '+fallback+'.'}
+function resolve(){if(ik&&book===/^#\d/.test(location.hash)){location.reload();return}if(resolvePath())return;let i=rows.findIndex(r=>r.ref===(location.hash.slice(book?3:1)||fallback));select(i<0?rows.findIndex(r=>r.ref===fallback):i,false);if(i<0)$('#error').textContent='We couldn’t find that passage. Showing '+fallback+'.'}
 function browse(c){
- show(ik?'Theme index':'Chapter index');let s=el('select');s.setAttribute('aria-label',section);
- chapters.forEach((ch,j)=>s.add(new Option((j+1)+' · '+rows[ch[0]].title,j)));
+ show(words(ik?'Theme index':'Chapter index',ik?'பொருளடக்கம்':'அத்தியாயங்கள்'));let s=el('select');s.setAttribute('aria-label',section);
+ chapters.forEach((ch,j)=>s.add(new Option((j+1)+' · '+(tamil&&!ik?taChapter[j]:rows[ch[0]].title),j)));
  s.value=c;let grid=el('div');grid.className='grid';box.append(s,grid);
  function fill(){grid.replaceChildren();for(let i of chapters[s.value]){let b=makeButton(rows[i].ref.split('.')[1],()=>select(i));b.setAttribute('aria-label',name+' '+rows[i].ref);b.setAttribute('aria-pressed',i===pos);grid.append(b)}}s.onchange=fill;fill();s.focus()
 }
@@ -704,7 +790,7 @@ function bridgeFor(ref){
 }
 function guideInit(){
  const daily=$('#today'),guide=$('#guide');
- function jump(ref){const i=rows.findIndex(r=>r.ref===ref);if(i>=0){select(i);$('#book').scrollIntoView({block:'start'})}}
+ function jump(ref){const i=rows.findIndex(r=>r.ref===ref);if(i>=0){select(i);$('article').scrollTop=0}}
  function readButton(ref){return makeButton('Read '+ref+' →',()=>jump(ref))}
  function listen(text,lang){
   if(!window.speechSynthesis)return;
@@ -772,7 +858,7 @@ function guideInit(){
   }
   function cite(node,id){
    node.append(link(tr('Read Gītā ','கீதை ')+id+' ↗','/krishnaverse#'+id));
-   const i=bridges.findIndex(b=>b[0]===id);
+   if(book&&rows[pos].bg===id){node.append(el('small','Ilangkural · IK · '+rows[pos].ref));return}const i=bridges.findIndex(b=>b[0]===id);
    if(i>=0)node.append(link(tr('Ilangkural · ','இளங்குறள் · ')+bridges[i][tr(1,3)]+' ↗','/krishnaverse/ilangkural#'+(i+1)+'.1'))
   }
   function turn(question,answer,id,label){
@@ -785,19 +871,20 @@ function guideInit(){
    reset.textContent=tr('Start over','மீண்டும் தொடங்குக');
    nick.placeholder=nick.ariaLabel=tr('Your name, if you wish · stays here','விருப்பமிருந்தால் உங்கள் பெயர்');
    quick.replaceChildren(el('small',tr('Explore together · Gītā ','கீதை · ')+ref));cite(quick,ref);
-   const b=bridges.find(x=>x[0]===ref);
+   const b=book?null:bridges.find(x=>x[0]===ref);
+   if(book&&rows[pos].bg===ref)quick.append(el('p',pairs[pos][tr(2,3)]));
    if(b)quick.append(el('p',tr('Alongside Ilangkural by IK (Infinite Krishna) · ','இளங்குறள் · IK (Infinite Krishna) · ')+b[tr(2,4)]));
    const tips=el('div');tips.className='actions';
    for(const i of [0,1,5]){
     const x=lessons[i],title=x[tr(1,4)];
     tips.append(makeButton(title,()=>{ref=x[0];memory=[];draw();turn(title,tr(x[2]+' '+x[3],x[5]),ref,tr('Daily reading','தினச் சிந்தனை'))}))
    }
-   quick.append(tips);
+   const extra=el('details');extra.append(el('summary',tr('More questions','மேலும் கேள்விகள்')),tips);quick.append(extra);
    info.textContent=tr('Allow DeepSeek for this chat. Sends up to three recent questions on this passage and public reading material. Leave out personal details. Verified sign-in required.','இந்த உரையாடலுக்கு DeepSeek அனுமதி. இந்தப் பாடல் தொடர்பான கடைசி மூன்று கேள்விகளும் பொதுப் பாடப் பகுதிகளும் பகிரப்படும். தனிப்பட்ட தகவல்களைத் தவிர்க்கவும். உறுதிப்படுத்தப்பட்ட கணக்கு தேவை.');
    q.placeholder=q.ariaLabel=tr('Ask about this reading…','இந்தப் பாடலைப் பற்றிக் கேளுங்கள்…');send.textContent=tr('Send','அனுப்பு');
    local.textContent=tr('Browse without AI','AI இன்றி படிக்க');status.textContent=''
   }
-  local.onclick=()=>ik?pause(pos,language.value==='ta'):ask();
+  local.onclick=()=>book?browse(parseInt(rows[pos].ref)-1):ik?pause(pos,language.value==='ta'):ask();
   reset.onclick=()=>{nick.value=q.value='';consent.checked=false;log.replaceChildren();memory=[];ref=start;draw();dialog.scrollTop=0};
   language.onchange=draw;nick.oninput=greet;draw();dialog.scrollTop=0;
   form.onsubmit=async e=>{
@@ -823,13 +910,17 @@ function guideInit(){
   }
   dialog.addEventListener('close',()=>{memory=[];if(log.isConnected)box.replaceChildren()},{once:true})
  }
- $('#explain').onclick=()=>explainVerse(ik?bridges[parseInt(rows[pos].ref)-1][0]:rows[pos].ref,tamil?"ta":"en");
+ $('#explain').onclick=()=>explainVerse(book?rows[pos].bg:ik?bridges[parseInt(rows[pos].ref)-1][0]:rows[pos].ref,tamil?"ta":"en");
  guide.textContent='Krishna Guide ↗';guide.onclick=()=>$('#explain').click();
 
 }
 
 async function init(){
- if(!ik){
+ if(book){
+   const result=await fetch('/krishnaverse/gita.json');if(!result.ok)throw Error();
+   edition=new Map((await result.json()).rows.map(r=>[r.ref,r]));
+   rows=pairs.map(([ref,bg,en,ta])=>({ref,bg,uid:storage+'-'+ref,theme:bg,get title(){return titles[parseInt(ref)-1][+tamil]},get question(){return words(en,ta)}}))
+ }else if(!ik){
    const res=await fetch('/krishnaverse/gita.json');if(!res.ok)throw Error();
    rows=(await res.json()).rows;if(rows.length!==701)throw Error();
    rows.forEach(r=>{r.uid=storage+'-'+r.ref;r.title=themes[parseInt(r.ref)-1]});
@@ -848,7 +939,7 @@ async function init(){
  try{let prior=new Set(JSON.parse(localStorage.getItem(storage)||'[]'));saved=new Set(rows.filter(r=>prior.has(r.uid)).map(r=>r.uid))}catch{}
  $(ik?'#ik':'#bg').setAttribute('aria-current','page');
  $('#status').hidden=true;$('main').hidden=false;
- $('#counts').textContent=chapters.length+' '+section+'s · '+rows.length+' '+unit+'s';
+ $('#counts').textContent=book?'IK · Infinite Krishna':chapters.length+' '+section+'s · '+rows.length+' '+unit+'s';
  $('#slider').max=rows.length;$('#slider').oninput=e=>select(+e.target.value-1,false);$('#slider').onchange=()=>select(pos);
  $('#prev').onclick=()=>select(pos-1);$('#next').onclick=()=>select(pos+1);
  $('#choose').onclick=()=>browse(parseInt(rows[pos].ref)-1);
@@ -857,13 +948,13 @@ async function init(){
    const i=rows.findIndex(r=>r.ref===q);
    if(i>=0){select(i);$('#find').value='';return}
    const matches=q?rows.filter(r=>(ik?r.title+' '+r.question:r.sa+' '+r.en).toLowerCase().includes(q)):[];
-   if(!matches.length){$('#error').textContent='No matching '+unit+'.';return}
+   if(!matches.length){$('#error').textContent=words('No matching '+unit+'.','பொருத்தம் இல்லை.');return}
    show(matches.length+' matches');for(const r of matches)box.append(makeButton(r.ref+' · '+(ik?r.question:r.en).slice(0,78)+'…',()=>select(rows.indexOf(r))))
  };
  $('#save').onclick=()=>{let k=rows[pos].uid;if(saved.has(k))saved.delete(k);else saved.add(k);select(pos,false);try{localStorage.setItem(storage,JSON.stringify([...saved]))}catch{$('#error').textContent='Session only.'}};
  $('#saved').onclick=()=>{show('Saved in '+name);if(!saved.size)box.append(el('p','Save a favourite to return to it here.'));rows.forEach((r,i)=>{if(saved.has(r.uid))box.append(makeButton(r.ref,()=>select(i)))})};
  $('#source').onclick=()=>{if(!ik){show('The 1922 edition');box.append(el('p','The Bhagavad-Gita · Annie Besant, fourth edition. This edition counts Arjuna’s opening question as 13.1, giving 701 verses. Other editions can differ by one in this chapter.'),el('p','English Wikisource contributors · CC BY-SA 4.0. We grouped text by Sanskrit numbering, normalised spacing and omitted notes and English number labels. The English labels at 17.19 and 18.14 repeat the following number. Chapter headings are editorial.'),el('p','Paired readings offer one interpretation of two verses. The smaller links trace words in the English translation. From any other verse, follow the chapter invitation to begin a pair.'),link('View the edition ↗','https://en.wikisource.org/wiki/Bhagavad-Gita_(Besant_4th)'),link('Adapted transcription · CC BY-SA 4.0 ↗','https://creativecommons.org/licenses/by-sa/4.0/'));return}show('About this atlas');box.append(el('p','Choose a petal and take a question into your day. Notice a moment, reconsider it, then try one small act.'),el('p','Follow a golden thread to another theme, or save a reflection here to revisit it later.'))};
- pathsInit();window.onhashchange=resolve;window.onpopstate=resolve;resolve();
+ arrange();pathsInit();window.onhashchange=resolve;window.onpopstate=resolve;resolve();
  try{await universe(await import('./three.module.min.js'))}catch{flat()}
 }
 function flat(){

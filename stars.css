@@ -104,3 +104,105 @@ body.rose{--gold:#ffc995;--line:#f9adc738;background:radial-gradient(ellipse at 
 .diary button{white-space:normal}
 #content.dawn>button:first-child{width:auto;min-width:75px}
 #content.dawn>small{padding:12px 0}
+/* A reading desk and a single hand-held reader */
+body{height:100dvh;display:grid;grid-template-rows:76px minmax(0,1fr) auto;overflow:hidden}
+header{padding:8px 0;flex-wrap:nowrap;gap:8px}
+header nav{margin:auto}
+#saved,.daily,footer,#tip,#pilgrim>div:first-child,.rose .caption button,article>form,article>.row:last-of-type,#reader,#source,#trail,#paths,#explain,.tools #minus,.tools #reset,.tools #plus{display:none}
+#lng,header>button{padding:4px 11px;color:var(--gold);background:none}
+main:not([hidden]){height:100%;grid-template-columns:1fr 1fr;align-items:center;grid-template-rows:minmax(0,1fr)}
+#sky{height:100%;display:flex;flex-direction:column;justify-content:center;position:relative;align-self:center}
+#sky #stage{height:min(44vw,100% - 150px);flex:none}
+#sky .caption{padding:8px 4%;justify-content:space-between}
+#sky .tools{position:absolute;right:0;bottom:12px;z-index:2}
+#sky #play{background:none;border:0;color:var(--mist)}
+#pilgrim{margin:0}
+article{max-height:100%;width:100%;overflow:auto;overscroll-behavior:contain;padding:24px 4% 24px 7%;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+article>h1{font-size:clamp(29px,3.3vw,54px);margin:12px 0 16px}
+#story{border:0;padding:0;min-height:0}
+#story small{display:block;margin-top:16px}
+#story>p:not(:lang(sa)){font:clamp(19px,1.65vw,28px)/1.45 Georgia}
+#story>p:lang(ta){font:18px/1.7 system-ui}
+#story details{margin:8px 0}
+summary{cursor:pointer;color:var(--gold);padding:9px 0}
+#story details a{display:block;margin:9px 0}
+#story>a{display:inline-block;margin:6px 10px 6px 0;font-size:15px}
+#story button{margin:5px 0}
+article:has(#walk:not([hidden]))>:not(#walk){display:none}
+#walk{margin:0;padding:16px 22px}
+#walk .little{height:50px}
+#walk .walkLang,#walk>button:not(.walkLang){display:none}
+#walk p,#walk blockquote{margin:10px 0;line-height:1.4}
+#walk h2{font-size:30px}
+#walk .beads{margin-bottom:4px}
+.controls{position:sticky;bottom:-1px;background:#091624e8;backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:30px;padding:3px;margin:12px 0 0}
+.controls button{border-radius:50%;border:0;font-size:18px}
+.rose .controls,.rose #dock{background:#221425f5}
+#dock{display:flex;justify-content:center;gap:6px;border-top:1px solid var(--line);padding:8px 4% max(8px,env(safe-area-inset-bottom));background:#091624}
+#dock button{color:var(--gold);border:0;background:none;padding:6px 24px;font-size:15px}
+#dock button:hover{background:var(--line)}
+#content.chat .welcome{font-size:19px}
+#content.chat>*{margin:6px 0}
+#content.chat .actions{flex-wrap:nowrap}
+#content.chat input,#content.chat select{font-size:16px}
+#content.chat .actions:has(button+button){flex-wrap:wrap}
+#content.chat form{position:sticky;bottom:-12px;background:#0b1a2b;padding:6px 0;z-index:1}
+dialog{max-height:90dvh;padding:18px}
+dialog:has(.chat)>.row{top:-18px}
+article:lang(ta),#name:lang(ta){letter-spacing:0;line-height:1.45}
+@media(max-width:950px){
+ body{grid-template-rows:64px minmax(0,1fr) auto}
+ main:not([hidden]){grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:0}
+ #sky{height:auto}
+ #sky #stage{height:clamp(120px,26dvh,260px)}
+ #sky .caption{position:absolute;top:55px;left:0;right:0;pointer-events:none;padding:0;z-index:1}
+ #sky .caption span{font-size:12px;max-width:20%;overflow-wrap:anywhere}
+ .rose #sky .caption{top:16px}
+ #sky .tools{bottom:0}
+ #sky #play{font-size:12px}
+ #tags button{width:23px;height:23px;font-size:10px}
+ #tags .current{width:23px;height:23px}
+ #ways{padding:0;border-top:0}
+ article{padding:12px 1% 3px;border:0;border-top:1px solid var(--line);height:100%}
+ #story>p:not(:lang(sa)){font-size:18px;line-height:1.42}
+ #story>p:lang(sa){font-size:16px;line-height:1.5;margin-bottom:8px}
+ #story>p:lang(ta){font:16px/1.65 system-ui}
+ article>h1{font-size:26px;margin:5px 0 8px}
+ #story small{margin-top:8px}
+ #dock{gap:0;justify-content:space-evenly;padding-inline:2%}
+ #dock button{font-size:14px;padding:3px 5px}
+ #dock:lang(ta) button{font-size:12px}
+ main:has(#walk:not([hidden])) #stage{height:16dvh}
+ #walk{padding:10px 14px}
+ #walk .little{display:none}
+ #walk small{padding:2px 0}
+ #walk h2{font-size:24px}
+ #walk p,#walk blockquote{font-size:17px}
+}
+@media(max-width:680px){
+ header{display:grid;grid-template-columns:1fr auto auto;grid-template-rows:42px 38px;gap:4px;padding:4px 0}
+ header nav{grid-column:1/-1;grid-row:2;margin:0;padding:0}
+ header nav a{padding:7px 0}
+ header .logo{font-size:21px;justify-content:start}
+ header .logo svg{width:30px}
+ header button{min-height:38px}
+ body{grid-template-rows:94px minmax(0,1fr) auto}
+ #dock button{font-size:13px}
+ #dock:lang(ta) button{padding:1px;font-size:11px}
+ .controls{margin-top:4px}
+ #content.chat form input{min-width:90px}
+ #content.chat form button{padding:4px 8px}
+}
+@media(max-height:680px){#sky #stage{height:17dvh}#sky .caption{display:none}#tags button:not(.current){opacity:.3}#dock{padding-block:2px}article{padding-top:4px}}
+@media(max-height:490px){main:not([hidden]){display:block;overflow:auto}#sky{height:180px}article{max-height:none;height:auto;overflow:visible}#sky #stage{height:130px}}
+@media(prefers-reduced-motion:no-preference){#story{animation:unfold .35s ease-out}}
+#pane{height:100%;min-height:0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#pane .controls{position:static;margin:5px 4% 4px 7%}
+#pane:has(#walk:not([hidden])) .controls{display:none}
+#pane article{height:100%;padding-bottom:8px}
+.om{font:64px Georgia;text-align:center;padding:30px;color:var(--gold)}
+#chant{color:var(--gold)}
+#content .om~button{margin-right:20px}
+@media(max-width:950px){#pane .controls{margin:3px 0}#sky .caption span{max-width:25%}#dock:lang(ta) button{font-size:11px;padding:1px}#dock button{min-width:0;padding-inline:2px}}
+@media(max-width:370px){#dock:lang(ta) button{font-size:10px}#dock button{font-size:12px}}
+@media(max-height:490px){#pane{display:block;height:auto}}
