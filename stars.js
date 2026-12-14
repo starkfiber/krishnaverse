@@ -325,7 +325,191 @@ const storage=ik?'kv-reflections-v1-ik':'kv-besant-1922';
 function makeButton(text,fn){let b=el('button',text);b.onclick=fn;return b}
 function show(title){box.className='';$('#title').textContent=title;box.replaceChildren();dialog.showModal()}
 $('#close').onclick=()=>dialog.close();
+const pathNotes={
+ "2.46": [
+  "Water everywhere",
+  "Krishna asks Arjuna to picture a pond when the whole land is covered in water. What happens to the value of a familiar source when understanding deepens?",
+  "Remember a lesson that became clear only when you lived it.",
+  "எங்கும் நீர்",
+  "எங்கும் நீர் நிறைந்திருக்கும்போது ஒரு குளத்தின் பயன் என்ன என்று கிருஷ்ணர் அர்ஜுனனைச் சிந்திக்க வைக்கிறார். புரிதல் ஆழமாகும்போது பழகிய ஒன்றின் மதிப்பு எப்படி மாறுகிறது?",
+  "வாழ்ந்து பார்த்த பிறகே புரிந்த ஒரு பாடத்தை நினைவுகூருங்கள்."
+ ],
+ "2.47": [
+  "These hands are yours",
+  "Krishna asks Arjuna to act without claiming the fruit. The last few words matter too. Uncertainty is no reason to leave the work undone.",
+  "Think of one task you have been putting off. Give it ten minutes of wholehearted care.",
+  "இந்தக் கரங்கள் உனக்கே",
+  "பலனைத் தனக்குரியதாகக் கருதாமல் செயலாற்றச் சொல்கிறார் கிருஷ்ணர். செயலற்றிருப்பதிலும் பற்று வேண்டாம் என்கிறார். முடிவு தெரியாததால் முயற்சியைக் கைவிட வேண்டுமா?",
+  "தள்ளிப்போட்ட ஒரு செயலை இன்று பத்து நிமிடங்கள் முழு மனதுடன் செய்யுங்கள்."
+ ],
+ "2.48": [
+  "When the answer comes",
+  "Success and failure can both pull us away from the work. Krishna calls the steadiness we practise in either moment yoga.",
+  "Before opening a message you have been waiting for, take one quiet breath.",
+  "பதில் வரும் வேளையில்",
+  "வெற்றியும் தோல்வியும் நம் கவனத்தைச் சிதறடிக்கலாம். இரண்டிலும் மனம் சமநிலையில் இருப்பதையே யோகம் என்கிறார் கிருஷ்ணர்.",
+  "காத்திருந்த செய்தியைத் திறக்கும் முன் மெதுவாக ஒரு மூச்சு விடுங்கள்."
+ ],
+ "3.30": [
+  "An offering of effort",
+  "In the midst of Arjuna’s struggle, Krishna asks him to offer every action to him. What would change if the work itself were a prayer?",
+  "Before you begin, say softly, Krishna, I offer you this work.",
+  "முயற்சியும் ஓர் அர்ப்பணிப்பு",
+  "போர்க்களத்தில் நிற்கும் அர்ஜுனனிடம் தன் செயல்கள் அனைத்தையும் தனக்கு அர்ப்பணிக்கச் சொல்கிறார் கிருஷ்ணர். உங்கள் செயலே பிரார்த்தனையானால் என்ன மாறும்?",
+  "தொடங்கும் முன், கிருஷ்ணா, இந்தச் செயல் உனக்கே என்று மனதுக்குள் சொல்லுங்கள்."
+ ],
+ "9.27": [
+  "At the table",
+  "Krishna speaks of what we eat, what we give and what we do. An ordinary meal can hold a whole prayer.",
+  "As you serve a meal, remember the hands that brought it here. Offer your thanks to Krishna.",
+  "உணவு பரிமாறும் நேரம்",
+  "உண்பதையும் கொடுப்பதையும் செய்வதையும் தனக்கு அர்ப்பணிக்கச் சொல்கிறார் கிருஷ்ணர். ஓர் எளிய உணவும் பிரார்த்தனையாகலாம்.",
+  "உணவைப் பரிமாறும்போது அது இங்கே வந்து சேர உதவிய கரங்களை நினையுங்கள். கிருஷ்ணருக்கு நன்றி சொல்லுங்கள்."
+ ],
+ "6.26": [
+  "A thousand returns",
+  "Krishna speaks of bringing the wandering mind back as often as it strays. Each time you notice, there is another chance to return.",
+  "Read one line slowly. When your mind wanders, begin again with kindness.",
+  "மீண்டும் மீண்டும்",
+  "மனம் எத்தனை முறை அலைந்தாலும் அதை மீண்டும் ஆத்மாவில் நிலைநிறுத்தச் சொல்கிறார் கிருஷ்ணர். கவனம் சிதறியதை உணரும் தருணமே திரும்புவதற்கான வாய்ப்பு.",
+  "ஒரு வரியை மெதுவாகப் படியுங்கள். மனம் அலைந்தால் கனிவுடன் மீண்டும் தொடங்குங்கள்."
+ ],
+ "8.7": [
+  "In the middle of things",
+  "Arjuna is asked to remember Krishna even as he faces his duty. Where in a busy day could that remembrance find a home?",
+  "Choose a familiar sound, perhaps the kettle, as a gentle reminder to think of Krishna.",
+  "செயலின் நடுவே",
+  "தன் கடமையைச் செய்யும்போதே தன்னை நினைக்கச் சொல்கிறார் கிருஷ்ணர். பரபரப்பான நாளில் அந்த நினைவுக்கு எங்கே இடம் தரலாம்?",
+  "தினமும் கேட்கும் ஓர் ஒலியைத் தேர்ந்தெடுங்கள். அதைக் கேட்கும்போது கிருஷ்ணரை நினையுங்கள்."
+ ],
+ "8.13": [
+  "One syllable",
+  "In a passage about the moment of leaving the body, Krishna brings the sound of Om together with remembrance of him.",
+  "If you wish, sound Om gently once. Listen as it fades.",
+  "ஓர் எழுத்து",
+  "உயிர் உடலை விட்டுப் பிரியும் தருணத்தைப் பற்றிப் பேசும்போது ஓம் என்னும் ஒலியையும் தன் நினைவையும் இணைக்கிறார் கிருஷ்ணர்.",
+  "விரும்பினால் ஓம் என்று ஒருமுறை மெதுவாகச் சொல்லுங்கள். ஒலி அடங்குவதைக் கேளுங்கள்."
+ ],
+ "2.20": [
+  "What endures",
+  "Krishna speaks to Arjuna of the Self that neither comes into birth nor dies with the body. Let the words sit alongside whatever you feel.",
+  "If someone comes to mind, give yourself a moment to remember them.",
+  "நிலைத்திருப்பது எது?",
+  "பிறப்பும் இறப்பும் இல்லாத ஆத்மாவைப் பற்றி அர்ஜுனனிடம் பேசுகிறார் கிருஷ்ணர். உடல் அழியும்போதும் ஆத்மா அழிவதில்லை என்கிறார்.",
+  "யாரேனும் நினைவுக்கு வந்தால் அவர்களை நினைக்க ஒரு கணம் ஒதுக்குங்கள்."
+ ],
+ "18.61": [
+  "Within every heart",
+  "Krishna tells Arjuna that the Lord dwells in the heart of every being. Even the person we find difficult is held within that thought.",
+  "Before you answer someone, remember that they too carry a life you cannot entirely see.",
+  "ஒவ்வோர் இதயத்திலும்",
+  "எல்லா உயிர்களின் இதயத்திலும் இறைவன் உறைகிறார் என்று கிருஷ்ணர் அர்ஜுனனிடம் கூறுகிறார். நாம் புரிந்துகொள்ளச் சிரமப்படுபவரும் அதில் அடங்குகிறார்.",
+  "பதில் சொல்லும் முன், அவருக்கும் நாம் அறியாத ஒரு வாழ்க்கை உண்டு என்பதை நினைவில் கொள்ளுங்கள்."
+ ],
+ "18.63": [
+  "Room to choose",
+  "After teaching Arjuna, Krishna leaves him space to reflect fully and choose. What becomes clearer when you let the question breathe?",
+  "Name the choice in front of you. Who could help you see it more clearly?",
+  "தேர்வு செய்யும் இடம்",
+  "அறிவுரை வழங்கிய பின் முழுமையாகச் சிந்தித்துத் தானே முடிவெடுக்க அர்ஜுனனுக்கு இடம் தருகிறார் கிருஷ்ணர்.",
+  "உங்கள் முன் இருக்கும் தேர்வு என்ன? அதைத் தெளிவாகப் பார்க்க யார் உதவ முடியும்?"
+ ],
+ "18.66": [
+  "A place of refuge",
+  "Krishna invites Arjuna to take refuge in him alone. You can bring a worry to Krishna even while you seek help with it.",
+  "Open your hands. Name what you long to entrust to Krishna.",
+  "சரணம்",
+  "தன்னையே சரணடையுமாறு அர்ஜுனனை அழைக்கிறார் கிருஷ்ணர். கவலையைக் கிருஷ்ணரிடம் ஒப்படைக்கும்போதே பிறரின் உதவியையும் நாடலாம்.",
+  "உங்கள் கரங்களைத் திறந்து கிருஷ்ணரிடம் ஒப்படைக்க விரும்புவதை மனதில் சொல்லுங்கள்."
+ ],
+ "18.73": [
+  "Arjuna answers",
+  "Now Arjuna speaks. He describes the return of clarity through Krishna’s grace and his readiness to act.",
+  "With what you understand today, what is one loving step you can take?",
+  "அர்ஜுனனின் பதில்",
+  "இப்போது பேசுவது அர்ஜுனன். கிருஷ்ணரின் அருளால் மயக்கம் நீங்கித் தெளிவு பெற்றதையும் செயலாற்றத் தயாராக இருப்பதையும் கூறுகிறான்.",
+  "இன்று உங்களுக்குக் கிடைத்த தெளிவோடு அன்புடன் எடுத்து வைக்கக்கூடிய ஓர் அடி எது?"
+ ],
+ "17.15": [
+  "Words with care",
+  "Krishna brings truth, gentleness and benefit together in the discipline of speech.",
+  "Before answering in anger, pause. Can you keep what is true and leave out what would wound?",
+  "கனிவான சொல்",
+  "உண்மையும் இனிமையும் நன்மையும் பிறரைத் துன்புறுத்தாத பேச்சும் வாக்கின் தவம் என்கிறார் கிருஷ்ணர்.",
+  "கோபத்தில் பதில் சொல்லும் முன் சற்று நிதானியுங்கள். உண்மையைச் சொல்லும்போது புண்படுத்தும் சொற்களைத் தவிர்க்க முடியுமா?"
+ ],
+ "2.62": [
+  "Before anger",
+  "When attention lingers, attachment can grow into desire and desire into anger.",
+  "Before replying, pause and ask yourself what you were insisting must happen.",
+  "கோபத்திற்கு முன்",
+  "ஒரே பொருளைத் தொடர்ந்து நினைக்கும்போது பற்று உருவாகிறது. பற்றிலிருந்து ஆசையும் ஆசையிலிருந்து கோபமும் பிறக்கின்றன.",
+  "பதில் சொல்லும் முன் சற்று நிதானியுங்கள். எது நடந்தே ஆக வேண்டும் என்று நினைத்தீர்கள்?"
+ ]
+};
+const pilgrimages=[
+ ['duty','Duty','கடமை',['2.46','2.47','2.48','3.30','9.27']],
+ ['remembrance','Remembrance','நினைவு',['6.26','8.7','8.13','9.27']],
+ ['surrender','Surrender','சரணாகதி',['2.20','18.61','18.63','18.66','18.73']]
+];
+let walk=null,tamil=false;
+function pathsInit(){
+ if(ik)return;
+ const nav=el('div'),rail=el('div'),panel=el('section'),toggle=el('button'),head=el('div'),intro=el('h2');
+ nav.id='pilgrim';rail.id='ways';panel.id='walk';panel.hidden=true;head.append(intro,toggle);nav.append(head,rail);
+ $('#sky').prepend(nav);$('article').prepend(panel);
+ const tr=(a,b)=>tamil?b:a;
+ function labels(){
+  nav.lang=tamil?'ta':'en';intro.textContent=tr('For you, Krishna.','கிருஷ்ணா, உனக்கே.');toggle.textContent=tr('தமிழ்','English');
+  rail.replaceChildren(...pilgrimages.map((p,i)=>{
+   const b=makeButton(p[1+Number(tamil)],()=>go(i,0));b.setAttribute('aria-pressed',walk?.i===i);return b
+  }))
+ }
+ function go(i,j,replace=false,move=true){
+  const p=pilgrimages[i],ref=p[3][j];
+  history[replace?'replaceState':'pushState'](null,'','#'+p[0]+'/'+(j+1)+'/'+tr('en','ta'));
+  openStep(i,j,move)
+ }
+ function openStep(i,j,move){
+  const p=pilgrimages[i],ids=p[3],ref=ids[j],k=tamil?3:0,r=pathNotes[ref];
+  select(rows.findIndex(x=>x.ref===ref),false);walk={i,j,ids};labels();draw();
+  panel.hidden=false;panel.lang=tr('en','ta');panel.replaceChildren();
+  const h=el('h2',r[k]);h.tabIndex=-1;
+  const progress=el('div');progress.className='beads';
+  ids.forEach((id,n)=>{
+   const b=makeButton(id,()=>go(i,n));b.ariaLabel=tr('Gītā ','கீதை ')+id;
+   if(n===j)b.setAttribute('aria-current','step');progress.append(b)
+  });
+  const verse=rows[pos],details=el('details'),sa=el('p',verse.sa),en=el('p',verse.en);sa.lang='sa';en.lang='en';
+  details.append(el('summary',tr('Read the verse','பாடலைப் படிக்க')+' · '+ref),sa,en,link('Annie Besant · 1922 ↗',verse.url));
+  const actions=el('div');actions.className='walkActions';
+  const last=j===ids.length-1,next=(i+1)%3;
+  actions.append(makeButton(j?'← '+tr('Back','பின்'):tr('Lotus','தாமரை'),()=>j?go(i,j-1):$('#pilgrim').scrollIntoView({block:'start'})),
+   makeButton(last?i===2?tr('Rest here','இங்கே நிறைவு'):pilgrimages[next][1+Number(tamil)]+' →':tr('Continue','தொடர்க')+' →',()=>{
+    if(!last)return go(i,j+1);if(i!==2)return go(next,0);
+    panel.replaceChildren(el('h2',tr('For you, Krishna.','கிருஷ்ணா, உனக்கே.')),el('p',tr('May the work of these hands be an offering to you.','இந்தக் கரங்களின் செயல் உனக்கு அர்ப்பணமாகட்டும்.')),makeButton(tr('Return to the Lotus','தாமரைக்குத் திரும்புக'),()=>{select(pos);nav.scrollIntoView()}));panel.scrollIntoView({block:'start'})
+   }));
+  const lang=makeButton(toggle.textContent,()=>toggle.click());lang.className='walkLang';
+  panel.append(lang,el('small',p[1+Number(tamil)]+'　'+(j+1)+' / '+ids.length),progress,h,
+   el('small',tr('Reflection · Gītā ','சிந்தனை · கீதை ')+ref),el('p',r[k+1]),details,
+   el('blockquote',r[k+2]),actions,makeButton(tr('Ask about this verse','இப்பாடலைப் பற்றிக் கேளுங்கள்'),()=>$('#explain').click()));
+  if(move){h.focus({preventScroll:true});panel.scrollIntoView({block:'start'})}
+ }
+ toggle.onclick=()=>{tamil=!tamil;if(walk)go(walk.i,walk.j,true);else labels()};
+ leavePath=()=>{walk=null;panel.hidden=true;labels()};
+ resolvePath=()=>{
+  const m=location.hash.match(/^#(duty|remembrance|surrender)\/([1-5])\/(ta|en)$/);
+  if(!m)return false;const i=pilgrimages.findIndex(p=>p[0]===m[1]),j=Number(m[2])-1;
+  if(!pilgrimages[i][3][j])return false;
+  tamil=m[3]==='ta';openStep(i,j,true);return true
+ };
+ labels()
+}
+
+let leavePath=()=>{},resolvePath=()=>false;
 function select(i,push=true){
+ if(walk)leavePath();
+
  if(!rows[i])return;
  pos=i;dialog.close();let r=rows[i],ref=r.ref,[c,v]=ref.split('.');
  if(push&&location.hash!=='#'+ref)history.pushState(null,'','#'+ref);
@@ -354,7 +538,7 @@ function select(i,push=true){
  $('#reader').href='#'+rows[r.edges[0].j].ref;$('#reader').textContent=ik?'Next reflection →':'Browse paired readings';if(ik)$('#reader').href='#'+rows[(i+1)%rows.length].ref;else $('#reader').onclick=e=>{e.preventDefault();show('Paired readings');for(const [a,b,title] of readings)box.append(makeButton(a+' · '+b+'　'+title,()=>{select(rows.findIndex(x=>x.ref===a));$('#paths').scrollIntoView({block:'center'})}))};
  $('#total').textContent=saved.size;$('#save').textContent=saved.has(r.uid)?'✓ Saved':'＋ Save';$('#save').setAttribute('aria-pressed',saved.has(r.uid));draw()
 }
-function resolve(){let i=rows.findIndex(r=>r.ref===(location.hash.slice(1)||fallback));select(i<0?rows.findIndex(r=>r.ref===fallback):i,false);if(i<0)$('#error').textContent='We couldn’t find that passage. Showing '+fallback+'.'}
+function resolve(){if(resolvePath())return;let i=rows.findIndex(r=>r.ref===(location.hash.slice(1)||fallback));select(i<0?rows.findIndex(r=>r.ref===fallback):i,false);if(i<0)$('#error').textContent='We couldn’t find that passage. Showing '+fallback+'.'}
 function browse(c){
  show(ik?'Theme index':'Chapter index');let s=el('select');s.setAttribute('aria-label',section);
  chapters.forEach((ch,j)=>s.add(new Option((j+1)+' · '+rows[ch[0]].title,j)));
@@ -516,14 +700,14 @@ function guideInit(){
     const data=await res.json();if(data.ref!==ref||data.language!==language.value)throw Error();
     if(data.outside){status.textContent=tr('Let’s stay with this passage. What would it mean in your day?','இந்தப் பாடலுக்கு வருவோம். இது உங்கள் நாளில் எப்படிப் பொருந்தும்?');return}
     if(!data.text)throw Error();
-    status.textContent='';memory=messages;q.value='';turn(question,data.text,ref,tr('Krishna Guide · AI reflection','கிருஷ்ண வழிகாட்டி · AI சிந்தனை'))
+    status.textContent='';memory=messages;q.value='';turn(question,data.text,ref,tr('Krishna Guide · Reflection','கிருஷ்ண வழிகாட்டி · சிந்தனை'))
    }catch{status.textContent=tr('Please try again later.','பிறகு முயலுங்கள்.')}
    finally{lock(false);if(status.textContent&&log.isConnected)status.scrollIntoView({block:'nearest'})}
   }
   dialog.addEventListener('close',()=>{memory=[];if(log.isConnected)box.replaceChildren()},{once:true})
  }
- $('#explain').onclick=()=>explainVerse(ik?bridges[parseInt(rows[pos].ref)-1][0]:rows[pos].ref);
- guide.textContent='Chat with Krishna ↗';guide.onclick=()=>$('#explain').click();
+ $('#explain').onclick=()=>explainVerse(ik?bridges[parseInt(rows[pos].ref)-1][0]:rows[pos].ref,tamil?"ta":"en");
+ guide.textContent='Krishna Guide ↗';guide.onclick=()=>$('#explain').click();
 
 }
 
@@ -562,7 +746,7 @@ async function init(){
  $('#save').onclick=()=>{let k=rows[pos].uid;if(saved.has(k))saved.delete(k);else saved.add(k);select(pos,false);try{localStorage.setItem(storage,JSON.stringify([...saved]))}catch{$('#error').textContent='Session only.'}};
  $('#saved').onclick=()=>{show('Saved in '+name);if(!saved.size)box.append(el('p','Save a favourite to return to it here.'));rows.forEach((r,i)=>{if(saved.has(r.uid))box.append(makeButton(r.ref,()=>select(i)))})};
  $('#source').onclick=()=>{if(!ik){show('The 1922 edition');box.append(el('p','The Bhagavad-Gita · Annie Besant, fourth edition. This edition counts Arjuna’s opening question as 13.1, giving 701 verses. Other editions can differ by one in this chapter.'),el('p','English Wikisource contributors · CC BY-SA 4.0. We grouped text by Sanskrit numbering, normalised spacing and omitted notes and English number labels. The English labels at 17.19 and 18.14 repeat the following number. Chapter headings are editorial.'),el('p','Paired readings offer one interpretation of two verses. The smaller links trace words in the English translation. From any other verse, follow the chapter invitation to begin a pair.'),link('View the edition ↗','https://en.wikisource.org/wiki/Bhagavad-Gita_(Besant_4th)'),link('Adapted transcription · CC BY-SA 4.0 ↗','https://creativecommons.org/licenses/by-sa/4.0/'));return}show('About this atlas');box.append(el('p','Choose a petal and take a question into your day. Notice a moment, reconsider it, then try one small act.'),el('p','Follow a golden thread to another theme, or save a reflection here to revisit it later.'))};
- window.onhashchange=resolve;window.onpopstate=resolve;resolve();
+ pathsInit();window.onhashchange=resolve;window.onpopstate=resolve;resolve();
  try{await universe(await import('./three.module.min.js'))}catch{flat()}
 }
 function flat(){
@@ -688,6 +872,10 @@ async function universe(T){
  draw=()=>{
   let ch=parseInt(rows[pos].ref)-1,arr=[];if(!graph)for(let k of [-1,0,1])path(arr,t=>petal(ch,t,k));
   if(graph){arr=[];const idx=chapters[ch];for(let k=1;k<idx.length;k++)arr.push(nodes[idx[k-1]],nodes[idx[k]]);
+  }
+  if(walk){
+   const stops=walk.ids.map(id=>points[rows.findIndex(x=>x.ref===id)]);
+   for(let n=1;n<stops.length;n++)arr.push(stops[n-1],stops[n])
   }
   connections();
   focus.geometry.dispose();focus.geometry=new T.BufferGeometry().setFromPoints(arr);

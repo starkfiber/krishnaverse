@@ -20,3 +20,6 @@ Ilangkural is by IK (Infinite Krishna). Public prompts are editorial companions.
 DeepSeek is limited to explicit chat. The reader, daily content, topic shortcuts and nickname greeting run in the browser. Only verified accounts with consent may submit up to three recent questions for the selected passage. Never include personal details. The host supplies an English verse and optionally one public reflection. No search tools. The client renders edition links independently from generated text. AI interpretations can be inaccurate.
 
 Keep provider configuration outside the repo and web root. Limits per process are eight requests per account and sixty total per hour, three concurrent. Restart resets counters.
+
+## Lotus journeys
+Open #duty/1/en, #remembrance/1/ta or #surrender/1/en. Fourteen steps use thirteen passages. Tamil and English are editorial meditations. The edition remains Sanskrit and English. The guide now accepts only passage-specific response keys, with locally written text for each choice. Unknown choices are withheld. Where no reflection exists, only a reading prompt is offered. Edition changes require explicit review and a new SHA-256 pin. This limits generated text but cannot guarantee the relevance of every choice or replace human review.

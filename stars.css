@@ -54,3 +54,26 @@ footer{justify-content:center}
 .chat form input{flex:1 1 130px}
 .chat a{color:var(--gold);text-decoration:underline;text-underline-offset:4px}
 dialog:has(.chat)>.row{position:sticky;top:-24px;background:#0b1a2b;z-index:2;padding:8px 0}
+#pilgrim{margin:12px 0 0}
+#pilgrim>div:first-child,.walkActions,.beads,#ways{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#pilgrim h2,#walk h2{font:normal clamp(26px,3vw,44px)/1.16 Georgia,serif;margin:10px 0;color:var(--gold)}
+#ways{border-block:1px solid var(--line);padding:5px 0}
+#ways button,#pilgrim>div:first-child button,.walkLang,.beads button{background:none;border:0;padding:4px 6px}
+#ways button{flex:auto;font:18px Georgia,serif}
+#ways button[aria-pressed=true],.beads [aria-current]{color:var(--gold);background:#efbf6520}
+#walk{scroll-margin-top:14px;background:radial-gradient(ellipse at top right,#76512138,transparent 70%),#091b29;border:1px solid #edca804f;border-radius:24px;padding:clamp(16px,2vw,30px);margin:0 0 30px;overflow-wrap:anywhere}
+#walk p,#walk blockquote{font:19px/1.54 Georgia,serif}
+#walk blockquote{margin:18px 0;padding:6px 0 6px 18px;color:var(--gold);border-left:1px solid}
+#walk summary{cursor:pointer;color:var(--mist);padding:10px 0}
+#walk details a,.walkLang{color:var(--gold)}
+.walkLang{float:right}
+#walk small{display:block;padding:10px 0;line-height:1.7}
+.beads{clear:both;background:linear-gradient(var(--line),var(--line)) center 75% / 90% 1px no-repeat;margin:6px 0 22px}
+.beads button{color:var(--mist);min-width:36px;flex:1}
+.beads button:after{content:'';display:block;border-radius:50%;width:6px;height:6px;margin:6px auto 0;background:currentColor}
+.beads [aria-current]:after{box-shadow:0 0 12px 3px #ffc36c}
+.walkActions button:last-child{background:var(--gold);color:#102031}
+#walk>button:last-child{width:100%;margin-top:14px}
+#walk :lang(ta),#pilgrim :lang(ta){font-family:system-ui;line-height:1.65;text-transform:none;letter-spacing:0}
+@media(max-width:560px){#ways button{font-size:clamp(13px,4vw,17px);padding:2px}#pilgrim h2{font-size:23px}#pilgrim:lang(ta) h2{font-size:19px}#walk :lang(ta){font-size:15px}#walk h2:lang(ta){font-size:22px}#walk button{padding:6px}#walk small{letter-spacing:1px}#walk p,#walk blockquote{font-size:18px}}
+@media(min-width:951px){#pilgrim~#stage{height:min(49vh,45vw)}}
