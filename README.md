@@ -26,3 +26,6 @@ Open #duty/1/en, #remembrance/1/ta or #surrender/1/en. Fourteen steps use thirte
 
 ## Private reflections
 Journal entries share one encrypted browser vault across the two readers. AES-GCM uses a random IV per write and a key derived with PBKDF2-SHA256, 600000 iterations and a random salt. The passphrase is never saved. No reflections are used for suggestions, requests or chat. Closing the journal or five minutes of inactivity locks it and discards unsaved work. Deleting the last entry resets it. Browser storage loss or a forgotten passphrase cannot be recovered. The lock protects saved data, not an unlocked browser or a compromised device. Avoid concurrent editing in different tabs.
+
+## Little Krishna
+Open /krishnaverse#kids/1 through #kids/18. Each original tale and sing-along accompanies one chapter. These are imagined teaching stories, distinct from the linked verses. The three AI-illustrated WebP sheets are embedded in stars.js for the existing static route list. Local voice availability varies. Instrumental sing-alongs and chant cues use Web Audio. No child chat, recordings or submitted answers. Kids mode is a reader view, with links back to the full reader. Run node kids.test.mjs.

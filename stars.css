@@ -206,3 +206,66 @@ article:lang(ta),#name:lang(ta){letter-spacing:0;line-height:1.45}
 @media(max-width:950px){#pane .controls{margin:3px 0}#sky .caption span{max-width:25%}#dock:lang(ta) button{font-size:11px;padding:1px}#dock button{min-width:0;padding-inline:2px}}
 @media(max-width:370px){#dock:lang(ta) button{font-size:10px}#dock button{font-size:12px}}
 @media(max-height:490px){#pane{display:block;height:auto}}
+header nav #little{color:#ffcf92;white-space:nowrap}
+body.garden{display:block;height:100dvh;min-height:0;max-width:none;background:radial-gradient(ellipse at 10% 30%,#443051,transparent 65%),#121128;color:#fff3de}
+.grove{max-width:1510px;height:100%;margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr);padding:0 4vw 5vh}
+.top,.foot,.modes{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.top{height:clamp(60px,11dvh,110px)}
+.top strong{font:clamp(23px,2.5vw,42px) Georgia;color:#ffe1a9}
+.top a{display:grid;align-items:center;min-height:44px;font-size:16px}
+.garden button{color:#ffe5b2;background:#211932;border-radius:30px;min-width:44px}
+.spread{display:grid;grid-template-columns:55% 41%;align-items:center;gap:4%;min-height:0}
+.painting{position:relative;border-radius:48% 48% 24px 24px/28% 28% 24px 24px;overflow:hidden;aspect-ratio:1.53;width:100%;max-height:100%;box-shadow:0 0 0 1px #eeba7066,0 20px 70px #0006}
+#picture,#spark{position:absolute;inset:0;background-size:203% 305%}
+#spark{pointer-events:none;background:radial-gradient(circle,#fffbd2 1px,#ffd17677 2px,transparent 5px) 0 0/97px 121px,radial-gradient(circle,#fffacd 1px,transparent 3px) 0 0/69px 91px}
+#lotus{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:pre;background:#171125e8;border-color:#ffdf91aa}
+.leaf{max-height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:3vh}
+.modes{padding:4px;border-radius:40px;border:1px solid #eed1a632}
+.modes button{flex:1;background:none;border:0;font-size:16px}
+.garden button[aria-pressed=true],.garden #play,.garden button[aria-current=true]{background:linear-gradient(110deg,#ffdf98,#ffb690);color:#291835;font-weight:600}
+#tale{overflow:auto;scrollbar-width:thin;padding:4px}
+#verse{color:#ffc484;letter-spacing:.04em}
+#tale h1{font:clamp(34px,3.8vw,68px)/1.12 Georgia;margin:12px 0}
+#line{font:clamp(21px,1.8vw,31px)/1.5 Georgia;margin:0}
+#line span{display:block}
+#line .lit,#line.mode2{color:#ffd383;text-shadow:0 0 16px #fdb44988}
+#response{color:#e5bedf;margin-top:10px}
+.foot button{height:52px;font-size:22px;width:52px;padding:0}
+#play{width:auto;flex:1;font-size:18px}
+#gardenMap{background:#201832;border:1px solid #d3a87a77;color:#fff1dc;max-height:83dvh;padding:20px}
+#gardenMap #close{float:right}
+#gardenMap h2{margin:4px 0 20px;font-size:21px}
+#flowers{display:grid;gap:7px;clear:both}
+#flowers button{text-align:left}
+.garden:lang(ta) #tale h1{font:600 clamp(22px,2.3vw,39px)/1.45 system-ui}
+.garden:lang(ta) #line{font:clamp(16px,1.42vw,22px)/1.7 system-ui}
+@media(max-width:850px) and (orientation:portrait){
+ .grove{padding:0 4vw max(10px,env(safe-area-inset-bottom))}
+ .spread{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);gap:12px;align-items:stretch}
+ .painting{width:min(92vw,53dvh);justify-self:center}
+ .top{height:62px}
+ .leaf{gap:10px}
+ .modes button{padding:0;min-height:42px}
+ #tale h1{font-size:clamp(26px,7.5vw,40px);margin:6px 0}
+ #line{font-size:clamp(19px,5vw,24px);line-height:1.4}
+ .garden:lang(ta) .top strong{font:600 16px system-ui}
+ .garden:lang(ta) #line{font-size:16px;line-height:1.55}
+ .foot button{height:46px}
+}
+@media(max-height:680px){.leaf{gap:6px}.garden .top{height:52px}.painting{max-width:45dvh}.garden #line{font-size:17px}.garden #tale h1{font-size:23px}.garden:lang(ta) #line{font-size:15px}.garden .modes button{padding:0;font-size:14px}}
+@media(max-height:480px) and (orientation:landscape){.spread{grid-template-columns:42% 54%}.painting{max-width:100%}.grove{padding-bottom:6px}}
+@media(prefers-reduced-motion:no-preference){
+ #spark{animation:fireflies 14s linear infinite}
+ @keyframes fireflies{to{background-position:97px -121px,-69px -91px}}
+ #picture.singing{animation:sway 6s ease-in-out infinite alternate}
+ @keyframes sway{to{transform:scale(1.04)}}
+}
+.garden #picture.wide{background-size:303% 305%}
+#bloom{display:flex;justify-content:center;align-items:center;height:36px;gap:4px}
+#bloom i{width:9px;height:15px;border-radius:90% 0;background:#635474;transform:rotate(-35deg)}
+#bloom i.done{background:#ed98ae}
+#bloom i.now{background:#ffdc89;box-shadow:0 0 14px #ffac45;transform:rotate(-35deg) scale(1.28)}
+#tale{display:flex;flex-direction:column}
+#bloom{margin-top:auto;flex-shrink:0}
+@media(max-height:730px){#bloom{display:none}}
+@media(max-width:385px){header nav a{font-size:12px}}
