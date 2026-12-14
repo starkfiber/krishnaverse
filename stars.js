@@ -323,7 +323,7 @@ const lenses=['Notice','Reconsider','Practise'];
 let rows,chapters,pos=0,draw=()=>{},saved=new Set();
 const storage=ik?'kv-reflections-v1-ik':'kv-besant-1922';
 function makeButton(text,fn){let b=el('button',text);b.onclick=fn;return b}
-function show(title){$('#title').textContent=title;box.replaceChildren();dialog.showModal()}
+function show(title){box.className='';$('#title').textContent=title;box.replaceChildren();dialog.showModal()}
 $('#close').onclick=()=>dialog.close();
 function select(i,push=true){
  if(!rows[i])return;
@@ -337,6 +337,8 @@ function select(i,push=true){
   const sa=el('p',r.sa);sa.lang='sa';
   $('#story').replaceChildren(sa,el('small','English · Annie Besant, 1922'),el('p',r.en),link('Wikisource contributors ↗',r.url),document.createTextNode(' · '),link('CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/'));
  }
+ const cross=bridgeFor(ref);if(cross){cross.className='bridge';$('#story').append(cross)}
+ $('#explain').textContent=ik?'Explore Gītā '+bridges[Number(c)-1][0]+' with Krishna Guide':'Krishna Guide · '+ref;
  $('#trail').textContent=ik?'Continue reflecting':r.guides?'Read together':'Explore this chapter';
  const paths=$('#paths');paths.replaceChildren();
  for(const e of r.edges){
@@ -359,6 +361,137 @@ function browse(c){
  s.value=c;let grid=el('div');grid.className='grid';box.append(s,grid);
  function fill(){grid.replaceChildren();for(let i of chapters[s.value]){let b=makeButton(rows[i].ref.split('.')[1],()=>select(i));b.setAttribute('aria-label',name+' '+rows[i].ref);b.setAttribute('aria-pressed',i===pos);grid.append(b)}}s.onchange=fill;fill();s.focus()
 }
+// Editorial readings are separate from the edition. Dates follow the reader's calendar.
+const lessons=[
+ ['2.47','When the outcome feels too important','A job interview can matter deeply. You can prepare, answer honestly and still leave the decision with someone else. Krishna makes room for effort without a claim on its reward.','Name one thing you can do before noon and one result you cannot promise.','முடிவைப் பற்றிய கவலை','இன்று உங்களால் செய்ய முடிந்த ஒரு செயலைத் தேர்ந்தெடுங்கள். அதன் பலனை உங்களால் உறுதி செய்ய முடியுமா?','work|duty|karma|job|reward|results?|outcome|success|failure|control|வேலை|கடமை|பலன்|கர்ம','2.48','3.20'],
+ ['2.62','Before anger takes hold','A thought can become a demand. Krishna traces how dwelling on something can turn into attachment, desire and anger. The following verse asks what anger does to judgment.','Finish the sentence “I thought I had to have…” before replying.','கோபத்திற்கு முன்','கோபம் வருவதற்கு முன் எது கிடைத்தே ஆக வேண்டும் என்று நினைத்தீர்கள்? பதில் சொல்லும் முன் சற்று நிதானியுங்கள்.','angry|anger|rage|frustrat|desire|attachment|கோப|ஆசை','2.63','16.21'],
+ ['9.27','A day as an offering','Krishna includes eating and giving among the things one can offer him. A meal prepared for someone tired can become a quiet act of devotion.','Choose one ordinary task. Before starting, ask whom it serves.','அன்றாட வாழ்வில் அர்ப்பணிப்பு','இன்று ஒரு சாதாரண வேலையை இறைவனுக்கு அர்ப்பணிப்பதாக எண்ணிச் செய்யுங்கள். அதைச் செய்யும் விதம் மாறுகிறதா?','offer|devot|lord|krishna|god|worship|prayer|bhakti|பக்தி|இறைவ|கிருஷ்ண','9.26','3.30'],
+ ['6.26','Begin again','The mind wanders even during a practice we care about. The repeated return is itself part of the practice.','When you notice a distraction, quietly return to one line of the verse.','மீண்டும் தொடங்குங்கள்','மனம் அலைபாயும்போது ஒரு வரியை மட்டும் மீண்டும் கவனத்துடன் படியுங்கள்.','focus|mind|meditat|attenti|distract|restless|கவன|மன|தியான','6.35','12.9'],
+ ['17.15','The message you almost sent','Truth and kindness can pull in different directions. Krishna asks us to consider whether words are also beneficial.','Read your draft as its recipient. Keep the truth and remove one unnecessary sting.','சொல்லும் விதம்','உங்கள் செய்தியைப் பெறுபவரின் நிலையில் இருந்து படியுங்கள். உண்மையை மாற்றாமல் இன்னும் கனிவாகச் சொல்ல முடியுமா?','speech|speak|words|message|argument|truth|பேச|சொல்|உண்மை','16.2','12.13'],
+ ['18.66','What can I leave with Krishna?','Arjuna hears a call to take refuge after a long conversation about how to act. Read it beside 18.63, where Krishna asks him to reflect and choose. Where do trust and responsibility meet for you?','Name a worry you can entrust to Krishna. What still calls for your care today?','இறைவனிடம் ஒப்படைத்தல்','எந்தக் கவலையை இறைவனிடம் ஒப்படைக்கலாம்? இன்று நீங்கள் கவனிக்க வேண்டிய பொறுப்பு என்ன?','surrender|refuge|let go|trust|soul|faith|worr|சரண|நம்பிக்கை|கவலை','18.63','18.73'],
+ ['16.21','When wanting becomes taking','This verse names three dangers together. It leaves open how greed arises. Compare 2.62–63, where the sequence runs from attachment through anger to impaired judgment.','Think of a choice where getting more would leave someone else with less. What would enough look like?','எவ்வளவு போதும்?','ஆசை, கோபம், பேராசை ஆகிய மூன்றையும் இந்தப் பாடல் குறிப்பிடுகிறது. எவ்வளவு கிடைத்தால் போதும் என்று இன்று சிந்தியுங்கள்.','greed|lust|money|wealth|பேராசை|பணம்','2.62','3.37'],
+ ['9.26','A small gift','A leaf, a flower, a fruit, water. Krishna names gifts that can fit in an open hand. What makes them precious is the devotion with which they are given.','Give something small today without looking for recognition.','ஒரு சிறிய பரிசு','அங்கீகாரத்தை எதிர்பார்க்காமல் இன்று ஒரு சிறிய பரிசைக் கொடுங்கள்.','give|gift|genero|charity|தான|பரிசு','17.20','9.27']
+];
+const guideTopics=lessons.map(x=>x[0]);
+function dayIndex(d,n){return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)%n}
+function lessonFor(q){
+ const ref=q.match(/\d+[.:]\d+/)?.[0].replace(':','.');
+ if(ref)return lessons.find(x=>x[0]===ref);
+ const input=q.toLowerCase().normalize();
+ return lessons.find(x=>x[0]==='16.21'&&new RegExp(x[6]).test(input))||lessons.find(x=>new RegExp(x[6]).test(input))
+}
+// Independent editorial pairings for the public reflection themes.
+const bridges=[
+ ['4.34','Listening','A student makes room for wisdom by asking a sincere question.','கேட்பது','பதில் சொல்லும் முன், புரிந்துகொள்ள ஒரு கேள்வி கேளுங்கள்.'],
+ ['17.15','Kind words','What would make an honest sentence helpful to the person hearing it?','இனிய சொல்','உண்மையை அன்புடன் எப்படிச் சொல்லலாம்?'],
+ ['9.26','Gratitude','A small gift can carry a great deal of care. Who offered you one today?','நன்றி','இன்று நீங்கள் பெற்ற சிறிய உதவியை நினைத்துப் பாருங்கள்.'],
+ ['12.13','Friendship','Where might friendship begin if we set aside an old grievance?','நட்பு','பழைய மனக்கசப்பை விட்டால் நட்பு எப்படி மாறும்?'],
+ ['6.35','Patience','Returning to a practice takes patience with our own restless minds.','பொறுமை','மனம் அலைந்தாலும் பொறுமையுடன் மீண்டும் தொடங்குங்கள்.'],
+ ['17.20','Generosity','What changes when we give without expecting a favour in return?','ஈகை','கைம்மாறு எதிர்பார்க்காமல் இன்று எதைக் கொடுக்கலாம்?'],
+ ['5.18','Fairness','Equal regard begins with noticing whom we tend to overlook.','சமநோக்கு','யாருடைய குரலை நாம் கேட்கத் தவறுகிறோம்?'],
+ ['2.62','Restraint','What thought keeps returning just before impatience takes over?','அடக்கம்','கோபம் வரும்முன் மனதில் எழும் எண்ணத்தைக் கவனியுங்கள்.'],
+ ['16.1','Courage','Fearlessness appears beside generosity. Whom might your courage help?','துணிவு','உங்கள் துணிவு இன்று யாருக்கு உதவும்?'],
+ ['18.63','Learning','After listening to a teacher, what do you still need to decide for yourself?','கற்றல்','அறிவுரையைக் கேட்டபின் நீங்களே எடுக்க வேண்டிய முடிவு என்ன?'],
+ ['6.32','Care','Can another person’s discomfort matter to you as much as your own?','அக்கறை','மற்றவரின் துயரை உங்கள் துயராக உணர முடிகிறதா?']
+];
+function bridgeFor(ref){
+ const b=ik?bridges[parseInt(ref)-1]:bridges.find(x=>x[0]===ref);
+ if(!b)return null;
+ const a=el('a',ik?'Bhagavad Gītā '+b[0]+' ↗':'Ilangkural · '+b[1]+' ↗');
+ a.href=ik?'/krishnaverse#'+b[0]:'/krishnaverse/ilangkural#'+(bridges.indexOf(b)+1)+'.1';
+ return a
+}
+function guideInit(){
+ const daily=$('#today'),guide=$('#guide');
+ function jump(ref){const i=rows.findIndex(r=>r.ref===ref);if(i>=0){select(i);$('#book').scrollIntoView({block:'start'})}}
+ function readButton(ref){return makeButton('Read '+ref+' →',()=>jump(ref))}
+ function listen(text,lang){
+  if(!window.speechSynthesis)return;
+  const voice=speechSynthesis.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith(lang));
+  if(!voice)return;
+  const b=makeButton(lang==='ta'?'கேட்க':'Listen',()=>{
+   if(speechSynthesis.speaking){speechSynthesis.cancel();b.textContent=lang==='ta'?'கேட்க':'Listen';return}
+   const u=new SpeechSynthesisUtterance(text);u.voice=voice;u.lang=voice.lang;u.rate=.93;
+   u.onend=u.onerror=()=>b.textContent=lang==='ta'?'கேட்க':'Listen';b.textContent='■ Stop';speechSynthesis.speak(u)
+  });box.append(b)
+ }
+ dialog.addEventListener('close',()=>window.speechSynthesis?.cancel());
+ function paint(x,ta=false){
+  window.speechSynthesis?.cancel();box.replaceChildren();box.className='reading';
+  const [ref,title,meaning,practice,tamil,thought,,,,]=x,r=rows.find(r=>r.ref===ref);
+  const h=el('h3',ta?tamil:title),p=el('p',ta?thought:meaning);
+  h.lang=p.lang=ta?'ta':'en';
+  const quote=el('blockquote',r.en);
+  box.append(el('small','Bhagavad Gītā  ·  '+ref),h,quote,link('Annie Besant · Wikisource ↗',r.url),link('CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/'),p);
+  if(!ta)box.append(el('strong','Try this today'),el('p',practice));
+  const bar=el('div');bar.className='actions';bar.append(makeButton(ta?'English':'தமிழ்',()=>paint(x,!ta)),readButton(ref));box.append(bar);
+  listen(ta?thought:meaning+' '+practice,ta?'ta':'en');
+  box.append(makeButton('Krishna Guide · '+ref,()=>explainVerse(ref,ta?'ta':'en')),el('small','Read alongside'),readButton(x[7]),readButton(x[8]),makeButton('Explore another question',ask));dialog.scrollTop=0
+ }
+ function ask(){
+  window.speechSynthesis?.cancel();show('What’s on your mind?');box.className='reading';
+  const input=el('input');input.required=true;input.maxLength=360;input.placeholder='How do I let go of a result?';input.setAttribute('aria-label','Your question');
+  const form=el('form'),submit=el('button','Find');form.append(input,submit);
+  const note=el('p','Choose a theme or write in English or Tamil. Your question stays on this device.');
+  note.setAttribute('role','status');box.append(form,note);
+  form.onsubmit=e=>{e.preventDefault();const match=lessonFor(input.value);
+   if(match)paint(match,/[\u0B80-\u0BFF]/.test(input.value));
+   else note.textContent='I couldn’t match that question. Which of these readings feels closest?'
+  };
+  for(const x of lessons)box.append(makeButton(x[1],()=>paint(x)));dialog.scrollTop=0;
+ }
+ daily.onclick=()=>{
+  const d=new Date();show(d.toLocaleDateString('en-GB',{day:'numeric',month:'long'}));box.className='reading';
+  if(!ik)return paint(lessons[dayIndex(d,lessons.length)]);
+  pause(dayIndex(d,rows.length),false,true)
+ };
+ function pause(i,ta=false,today=false){
+  const r=rows[i],idx=parseInt(r.ref)-1,[ref,title,thought,tamil,taThought]=bridges[idx];
+  window.speechSynthesis?.cancel();show(today?new Date().toLocaleDateString(ta?'ta-IN':'en-GB',{day:'numeric',month:'long'}):'A moment to pause');box.className='reading';
+  const h=el('h3',ta?tamil:title),p=el('p',ta?taThought:thought);h.lang=p.lang=ta?'ta':'en';
+  box.append(h,p,makeButton(ta?'English':'தமிழ்',()=>pause(i,!ta,today)));
+  listen(ta?taThought:thought,ta?'ta':'en');
+  if(!ta)for(const j of today?[i]:chapters[idx])box.append(el('small',rows[j].theme),el('p',rows[j].question));
+  box.append(bridgeFor(r.ref),makeButton('Krishna Guide · '+ref,()=>explainVerse(ref,ta?'ta':'en')),readButton(r.ref));dialog.scrollTop=0
+ }
+ function explainVerse(ref,lang='en'){
+  show('Krishna Guide');box.className='reading';
+  const role=el('select'),language=el('select');
+  role.setAttribute('aria-label','Reading style');language.setAttribute('aria-label','Language');
+  for(const [key,label] of [['teacher','Explain the verse'],['companion','Apply it today'],['glossary','Define a term']])role.add(new Option(label,key));
+  language.add(new Option('English','en'));language.add(new Option('தமிழ்','ta'));language.value=lang;
+  const detail=el('p'),out=el('p');out.setAttribute('role','status');
+  const run=makeButton('',async()=>{
+    const ta=language.value==='ta';run.disabled=language.disabled=role.disabled=true;
+    out.textContent=ta?'காத்திருக்கவும்…':'Reading the passage…';
+    try{
+     const res=await fetch('/api/sfe/krishnaverse/guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref,language:language.value,persona:role.value,consent:true}),signal:AbortSignal.timeout(24000)});
+     if(!res.ok){
+      out.textContent=res.status===401?(ta?'முதலில் உள்நுழையுங்கள்.':'Sign in to use AI guidance.'):res.status===429?(ta?'பிறகு முயலுங்கள்.':'The reading limit has been reached. Please try later.'):res.status===403?(ta?'மின்னஞ்சலை உறுதிப்படுத்துங்கள்.':'Check your email verification.'): 'Guidance is unavailable right now.';
+      if(res.status===401)out.append(document.createTextNode(' '),link(ta?'உள்நுழைக':'Sign in ↗','/kit/library'));return
+     }
+     const data=await res.json();if(data.ref!==ref||data.language!==language.value||!data.text)throw Error();
+     out.lang=data.language;out.textContent=(ta?'AI விளக்கம் · ':'AI reflection · ')+data.text;
+     if(out.isConnected&&dialog.open)listen(data.text,data.language)
+    }catch{out.textContent=ta?'பிறகு முயலுங்கள்.':'Please try again later.'}
+    finally{run.disabled=language.disabled=role.disabled=false}
+  });
+  function copy(){
+   const ta=language.value==='ta';detail.lang=ta?'ta':'en';
+   detail.textContent=ta?'தேர்ந்தெடுத்த கீதைப் பாடலின் ஆங்கில மொழிபெயர்ப்பும் விளக்கத்திற்கான வழிமுறைகளும் மட்டும் DeepSeek சேவைக்கு அனுப்பப்படும். உள்நுழைவு தேவை.':'With your permission, DeepSeek receives the public English verse and reading instructions only. Sign-in required.';
+   run.textContent=ta?'DeepSeek மூலம் விளக்கம் பெறுக':'Allow DeepSeek and explain';
+   ['பாடலை விளக்குக','இன்று நடைமுறைப்படுத்துக','சொல்லின் பொருள்'].forEach((x,i)=>role.options[i].text=ta?x:['Explain the verse','Apply it today','Define a term'][i]);
+   out.textContent=''
+  }
+  language.onchange=copy;role.onchange=copy;copy();
+  box.append(el('small','Bhagavad Gītā · '+ref),language,role,detail,run,out);
+  const a=el('a','Read '+ref+' →');a.href='/krishnaverse#'+ref;a.onclick=()=>dialog.close();box.append(a);dialog.scrollTop=0
+ }
+ $('#explain').onclick=()=>explainVerse(ik?bridges[parseInt(rows[pos].ref)-1][0]:rows[pos].ref);
+ if(ik){guide.textContent='A moment to pause';guide.onclick=()=>pause(pos)}
+ else guide.onclick=ask;
+}
+
 async function init(){
  if(!ik){
    const res=await fetch('/krishnaverse/gita.json');if(!res.ok)throw Error();
@@ -375,7 +508,7 @@ async function init(){
  }));
 
 
- connect();weave();chapters=Array.from({length:themes.length},(_,j)=>rows.flatMap((r,i)=>parseInt(r.ref)===j+1?[i]:[]));
+ connect();weave();guideInit();chapters=Array.from({length:themes.length},(_,j)=>rows.flatMap((r,i)=>parseInt(r.ref)===j+1?[i]:[]));
  try{let prior=new Set(JSON.parse(localStorage.getItem(storage)||'[]'));saved=new Set(rows.filter(r=>prior.has(r.uid)).map(r=>r.uid))}catch{}
  $(ik?'#ik':'#bg').setAttribute('aria-current','page');
  $('#status').hidden=true;$('main').hidden=false;
@@ -401,6 +534,7 @@ function flat(){
  $('.switch').remove();draw=()=>{};stage.className='flat';stage.replaceChildren(...chapters.map((a,j)=>makeButton(String(j+1),()=>browse(j))));$('.tools').hidden=true;$('.tools').remove();$('#tip').textContent='3D unavailable. Use the index to browse.';$('#key').textContent='Choose a '+section
 }
 async function universe(T){
+ const phone=matchMedia('(max-width: 680px)').matches;
  const canvas=$('canvas'),renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
  const camera=new T.PerspectiveCamera(39,1,.1,100),scene=new T.Scene(),lotus=new T.Group();
  scene.add(lotus);camera.position.z=12;
@@ -411,7 +545,7 @@ async function universe(T){
   const s=Math.sin(Math.PI*t),angle=Math.PI/2-j*TAU/N+.20*s+Math.sin(t*TAU)*.047+k*s*.94*Math.PI/N;
   return vec(angle,.36+2.84*t+.06*s*k,1.06*s*(1-k*k)+.43*Math.sin(t*TAU+j*TAU*3/N)-.48*t)
  }
- function path(array,fn,n=54){let last=fn(0);for(let i=1;i<=n;i++){const next=fn(i/n);array.push(last,next);last=next}}
+ function path(array,fn,n=phone?32:54){let last=fn(0);for(let i=1;i<=n;i++){const next=fn(i/n);array.push(last,next);last=next}}
  function lines(arr,color,opacity,group=lotus){
  let obj=new T.LineSegments(new T.BufferGeometry().setFromPoints(arr),new T.LineBasicMaterial({color,opacity,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));group.add(obj);return obj}
  for(let j=0;j<N;j++){
@@ -443,6 +577,7 @@ async function universe(T){
 
   const related=rows[pos].edges.map(e=>e.j);
   if(links){lotus.remove(links);links.geometry.dispose();links.material.dispose();links=null}
+  if(!graph)return;
   const segs=[];
   for(let i of related){
    const curve=new T.QuadraticBezierCurve3(nodes[pos],new T.Vector3(0,0,1.3),nodes[i]);
@@ -486,31 +621,37 @@ async function universe(T){
  const sun=sprites([new T.Vector3(0,0,.32)],[1,.65,.22],110,1.7);
  const marker=sprites([new T.Vector3()],[1,.72,.36],68,2);
  let seed=31;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
- for(let i=0;i<980;i++)dust.push(vec(TAU*rand(),1+rand()*9,rand()*7-5));
+ for(let i=0;i<(phone?420:980);i++)dust.push(vec(TAU*rand(),1+rand()*9,rand()*7-5));
  const field=sprites(dust,dust.flatMap(()=>[.44,.69,.91]),5,.6,scene);
  const focus=lines([],G,.78);
  let zoom=1,pitch=-.32,spin=-.10,raf=0,last=0,drag=null,disposed=false,shown=true,play=!matchMedia('(prefers-reduced-motion: reduce)').matches;
  function resize(){
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
-  const dpr=Math.min(devicePixelRatio,1.65,1300/Math.max(w,h));
+  const dpr=Math.min(devicePixelRatio,phone?1.35:1.65,1300/Math.max(w,h));
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);camera.aspect=w/h;camera.zoom=Math.min(1,w/h)*zoom;camera.updateProjectionMatrix();
   [stars,sun,marker,field].forEach((s,i)=>s.material.uniforms.size.value=[ik?23:15,125,76,5][i]*dpr*Math.min(1.3,Math.min(w,h)/560));
   schedule()
  }
+ const temp=new T.Vector3();
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ motion.addEventListener('change',()=>{if(motion.matches){play=false;toggle()}});
  function schedule(){if(!disposed&&!raf&&shown&&!document.hidden)raf=requestAnimationFrame(frame)}
  function frame(now){
-  raf=0;let dt=Math.min(50,now-last)/1000;last=now;
+  raf=0;if(disposed||!shown||document.hidden)return;
+  if(phone&&play&&!drag&&last&&now-last<31){schedule();return}
+  let dt=Math.min(50,now-last)/1000;last=now;
   if(play&&!drag){spin+=dt*.048;ring.rotation.z+=dt*.24;field.rotation.z-=dt*.009}
   lotus.rotation.set(pitch,.12,spin);
   renderer.render(scene,camera);
+  const w=canvas.clientWidth,h=canvas.clientHeight;
   for(let j=0;j<N;j++){
-   const v=tips[j].clone().applyMatrix4(lotus.matrixWorld).project(camera);
-   labels[j].style.left=(v.x+1)*50+'%';labels[j].style.top=(1-v.y)*50+'%'
+   const v=temp.copy(tips[j]).applyMatrix4(lotus.matrixWorld).project(camera);
+   labels[j].style.translate=((v.x+1)*w/2).toFixed(1)+'px '+((1-v.y)*h/2).toFixed(1)+'px'
   }
   if(play&&!drag)schedule()
  }
  draw=()=>{
-  let ch=parseInt(rows[pos].ref)-1,arr=[];for(let k of [-1,0,1])path(arr,t=>petal(ch,t,k));
+  let ch=parseInt(rows[pos].ref)-1,arr=[];if(!graph)for(let k of [-1,0,1])path(arr,t=>petal(ch,t,k));
   if(graph){arr=[];const idx=chapters[ch];for(let k=1;k<idx.length;k++)arr.push(nodes[idx[k-1]],nodes[idx[k]]);
   }
   connections();
@@ -528,7 +669,7 @@ async function universe(T){
  canvas.onpointerup=e=>{
   if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6){
    let rect=canvas.getBoundingClientRect(),best=18,idx=-1;
-   points.forEach((p,i)=>{let q=p.clone().applyMatrix4(lotus.matrixWorld).project(camera),dist=Math.hypot((q.x+1)*rect.width/2+rect.left-e.clientX,(1-q.y)*rect.height/2+rect.top-e.clientY);if(dist<best){best=dist;idx=i}});
+   points.forEach((p,i)=>{let q=temp.copy(p).applyMatrix4(lotus.matrixWorld).project(camera),dist=Math.hypot((q.x+1)*rect.width/2+rect.left-e.clientX,(1-q.y)*rect.height/2+rect.top-e.clientY);if(dist<best){best=dist;idx=i}});
    if(idx>=0)select(idx)
   }
   drag=null;schedule()

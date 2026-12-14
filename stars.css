@@ -21,3 +21,23 @@ footer{justify-content:center}
 #content>button{display:block;width:100%;margin:6px 0}
 #paths{gap:10px}#trail{display:block;margin-bottom:12px}
 @media(max-width:480px){#paths .pair strong{font-size:19px}#paths button.pair{padding:14px}#reader{font-size:14px}}
+#tags button{top:0;left:0}
+.daily,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.daily{margin:16px 0 0;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px}
+.daily button{border:none;background:none;color:var(--gold);padding:6px 10px}
+.daily button:hover,.daily button:focus-visible{background:#ffffff12}
+.reading h3{font:normal 30px/1.16 Georgia;margin:12px 0}
+.reading blockquote{border-left:2px solid var(--gold);padding-left:16px;font:20px/1.45 Georgia;margin:18px 0}
+#content.reading p{font-size:17px;line-height:1.65;color:var(--ink)}
+#content.reading a{display:inline-block;font-size:13px;margin:0 14px 8px 0}
+.reading small{display:block;margin:20px 0 10px}
+.reading strong{color:var(--gold)}
+.reading input{font-size:16px}
+.actions{margin-bottom:16px}
+#content.reading :lang(ta){font-family:system-ui;line-height:1.8}
+@media(max-width:680px){.daily{margin:4px 0 0;padding:4px 0;font-size:14px}.caption{padding-top:8px}}
+#explain{width:100%;margin:0 0 20px;color:var(--gold);border-color:#cba87580}
+#story .bridge{display:block;margin-top:1em;font-size:16px}
+.reading select{display:block;width:100%;margin-top:12px;max-width:100%}
+.reading :lang(ta){overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){#story p,.reading h3{animation:unfold .24s ease-out both}@keyframes unfold{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}}
