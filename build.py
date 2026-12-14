@@ -6,7 +6,7 @@ three=(Path(sys.argv[2]) if len(sys.argv)>2 else root/'node_modules')/'three'
 assert json.loads((three/'package.json').read_text())['version']=='0.180.0'
 out=Path(sys.argv[1])/'krishnaverse'
 out.mkdir(parents=True,exist_ok=False)
-for name in ('index.html','stars.js','stars.css','lotus.svg'):
+for name in ('index.html','stars.js','stars.css','lotus.svg','gita.json'):
     shutil.copyfile(root/name,out/name)
 for name in ('three.module.min.js','three.core.min.js'):
     shutil.copyfile(three/'build'/name,out/name)

@@ -1,11 +1,7 @@
-# Krishnaverse
+# Krishnaverse · two 3D maps
+Run npm ci --ignore-scripts --no-audit and python3 build.py dist. Serve dist, internally rewriting /krishnaverse and /krishnaverse/ilangkural to /krishnaverse/index.html. Serve the other seven files directly.
 
-SFE reflection edition. The Gītā and Ilangkural maps present original writing. Coordinates are local to each map and have no relationship to printed numbering. The three lenses are Notice, Reconsider and Practise. Network lines join prompts that share a lens.
+The Gītā reader opens at 2.47. Each record in gita.json links to its discourse revision. The public-domain work is The Bhagavad-Gita, fourth edition (1922), Sanskrit with English by Annie Besant. https://en.wikisource.org/wiki/Bhagavad-Gita_(Besant_4th)
+The adapted transcription is credited to English Wikisource contributors under https://creativecommons.org/licenses/by-sa/4.0/ . Whitespace normalised, notes and English number labels omitted, passages grouped by Sanskrit numbering including 13.1. English labels at 17.19 and 18.14 duplicate the next numbers. Editorial chapter headings and lexical connections are navigation aids.
 
-## Build
-Run `npm ci --ignore-scripts --no-audit`, then `python3 build.py dist` with a fresh output folder. This packages the pinned Three.js modules and their MIT notice. Serve dist as the web root. Internally rewrite both /krishnaverse and /krishnaverse/ilangkural to /krishnaverse/index.html while keeping the requested address. Serve the other six files under /krishnaverse/ directly with standard MIME types.
-
-## Mobile checks
-In a fresh browser open each map, toggle Network, select a prompt, save and refresh. Saved items stay in the browser and are separate for each map. Find 3.1 and try an unknown position. Disable WebGL to check the theme list. Reduced motion starts with rotation paused.
-
-Keep content approvals separate. Publish only the build output. No external data service or API keys are needed.
+Ilangkural offers 33 original SFE prompts. No source book, index, page mappings or recovery material included. Never bundle project history, research or unreviewed inputs.

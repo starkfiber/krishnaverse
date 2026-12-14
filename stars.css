@@ -4,3 +4,11 @@ header,footer,.row,.logo,nav,form,.controls,.tools,.caption{display:flex;align-i
 @media(max-width:680px){header{flex-wrap:wrap;padding:12px 0}.logo{font-size:23px}nav{order:3;width:100%}nav a{text-align:center;flex:1;padding:11px 0}.caption{padding-top:16px;font-size:12px}small{letter-spacing:1.3px;font-size:10px}#tip{font-size:12px;margin-bottom:16px}#tags button{font-size:13px;width:35px;height:35px}#tags .current{width:28px;height:28px}footer{flex-direction:column;font-size:12px}h1{margin:10px 0;font-size:42px}article{padding:18px 0}#story p{font-size:21px}#story{padding:15px 0;margin:10px 0}dialog{padding:15px}#choose{font-size:15px}.row a{font-size:13px}}
 .switch{display:flex;gap:3px;border:1px solid var(--line);border-radius:28px;padding:3px}.switch button{border:0;border-radius:28px;background:none;min-height:40px}.switch button[aria-pressed=true]{background:#203449;color:#ffda96}.flat{touch-action:auto!important}
 @media(max-width:480px){.caption{gap:4px}.switch button{padding:4px 10px}#counts{max-width:120px;text-align:right}}
+#story p:lang(sa){font:normal clamp(18px,1.45vw,25px)/1.75 "Kohinoor Devanagari","Noto Serif Devanagari",serif;white-space:pre-line;color:#ffe3aa;margin:0 0 20px;overflow-wrap:anywhere}
+#story p:not(:lang(sa)){font-size:clamp(19px,1.45vw,23px);line-height:1.46}
+#story a{font-size:13px;color:#9ddbd7}#content a{display:block;margin:16px 0;color:#ffe3aa}
+#paths{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}#paths button{padding:8px 12px;font-size:13px;color:#abe8e1}
+h1{font-size:clamp(36px,3.7vw,62px);margin:12px 0 18px}#book{scroll-margin:18px}#content>button{text-align:left;line-height:1.5}
+body:has(#ik[aria-current]){background:radial-gradient(ellipse at 28% 20%,#422839,transparent 60%),#120f1b}
+@media(min-width:951px){#sky{position:sticky;top:0;align-self:start}#stage{height:min(68vh,52vw)}main:not([hidden]){grid-template-columns:1.42fr minmax(390px,1fr)}}
+@media(max-width:680px){#stage{height:82vw}#story{padding:18px 0}.grid{grid-template-columns:repeat(5,1fr)}}
