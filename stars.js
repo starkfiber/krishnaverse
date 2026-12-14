@@ -448,6 +448,40 @@ const pathNotes={
   "பதில் சொல்லும் முன் சற்று நிதானியுங்கள். எது நடந்தே ஆக வேண்டும் என்று நினைத்தீர்கள்?"
  ]
 };
+const ages=[
+ ['Satya','சத்திய',4800,5,'Meditation on Viṣṇu','விஷ்ணுவின் மீது தியானம்','Before the house wakes, sit quietly. Each time your mind wanders, bring it gently back to Krishna.','வீடு விழிக்கும் முன் அமைதியாக அமருங்கள். மனம் அலைபாயும் போதெல்லாம் மெதுவாகக் கண்ணனிடம் திருப்புங்கள்.','6.26'],
+ ['Tretā','திரேதா',3600,4,'Sacred offering','வேள்வி','As you prepare a meal, pause over the first handful of rice. Whom could you feed today?','சமைக்கும்போது முதல் பிடி அரிசியுடன் ஒரு கணம் நில்லுங்கள். இன்று யாருக்கு உணவளிக்கலாம்?','9.27'],
+ ['Dvāpara','துவாபர',2400,0,'Worship and service','வழிபாடும் சேவையும்','Place a flower before Krishna. Carry that same care into one small act of service.','கண்ணனுக்கு ஒரு மலர் வையுங்கள். அதே அன்புடன் ஒரு சிறு சேவை செய்யுங்கள்.','9.26'],
+ ['Kali','கலி',1200,11,'Chanting the divine name','திருநாமம் பாடுதல்','Let the sound of Govinda linger for a breath. When the day grows noisy, return to the name.','கோவிந்தா என்ற ஒலி ஒரு மூச்சளவு நிலைக்கட்டும். நாளின் பரபரப்பில் மீண்டும் அந்தப் பெயரைச் சொல்லுங்கள்.','9.14']
+]
+function ageView(n){
+ const k=+tamil,a=ages[n],tr=words,ring=el('div'),tabs=el('div')
+ ring.className='ageRing';tabs.className='ageTabs'
+ const art=scene(a[3]);ring.append(art)
+ const number=x=>x.toLocaleString(tamil?'ta-IN':'en-US')
+ ages.forEach((x,i)=>{
+  const b=makeButton(x[k],()=>gallery('ages',i))
+  b.setAttribute('aria-pressed',String(i===n));tabs.append(b)
+ })
+ ring.style.setProperty('--start',[0,40,70,90][n]+'%')
+ ring.style.setProperty('--end',[40,70,90,100][n]+'%')
+ const refs=el('details')
+ refs.append(el('summary',tr('How the ages are counted','யுகங்களின் கால அளவு')),el('p',tr('The Bhāgavatam counts 12,000 divine years in one cycle. Each divine year spans 360 human years. The four arcs follow the ratio 4 · 3 · 2 · 1.','பாகவதத்தில் ஒரு சுழற்சி 12,000 தேவ ஆண்டுகள். ஒரு தேவ ஆண்டு 360 மனித ஆண்டுகள். நான்கு வளைவுகளின் விகிதம் 4 · 3 · 2 · 1.')))
+ for(const id of ['3.11.18','3.11.19','12.3.52'])refs.append(link(tr('Bhāgavatam ','பாகவதம் ')+id+' ↗','https://vedabase.io/en/library/sb/'+id.replaceAll('.','/')+'/'))
+ box.append(ring,tabs,el('h3',a[4+k]),el('small',number(a[2])+tr(' divine years',' தேவ ஆண்டுகள்')+' · '+number(a[2]*360)+tr(' human years',' மனித ஆண்டுகள்')),el('p',a[6+k]),door(tr('Read Gītā ','கீதை ')+a[8]+' ↗','/krishnaverse#'+a[8]),refs,makeButton(tr('Through the ages →','யுகங்களின் வழியே →'),()=>gallery('time',3)))
+}
+const acts=[
+ [['Leave one page of study and put one lesson into practice.','படித்ததில் ஒன்றை இன்று செயல்படுத்துங்கள்.'],['Finish one task without checking who noticed.','யார் கவனித்தார் என்று பார்க்காமல் ஒரு வேலையை முடிக்கவும்.'],['Meet praise or criticism with one quiet breath before replying.','பாராட்டோ குறையோ, பதிலுக்கு முன் ஒரு மூச்சு விடுங்கள்.'],['Offer the next hour of work to Krishna before you begin.','அடுத்த ஒரு மணி நேர உழைப்பைத் தொடங்குமுன் கண்ணனுக்கு அர்ப்பணியுங்கள்.'],['Share something you made without expecting thanks.','நன்றியை எதிர்பார்க்காமல் நீங்கள் செய்த ஒன்றைப் பகிருங்கள்.']],
+ [['When you lose focus, return gently just once.','கவனம் சிதறும்போது மெதுவாக ஒருமுறை திரும்புங்கள்.'],['Remember Krishna while doing a familiar chore.','வழக்கமான வேலையின்போது கண்ணனை நினையுங்கள்.'],['Let one soft Om fade into silence.','மெல்ல ஓம் எனச் சொல்லி அமைதியில் கரைய விடுங்கள்.'],['Let the first bite of your meal remind you of the giver.','முதல் கவளத்தில் உணவளித்தவரை நினையுங்கள்.']],
+ [['Sit beside someone who misses a loved one. Let them speak.','அன்புக்குரியவரை நினைத்து ஏங்குபவருடன் அமர்ந்து அவர் பேசக் கேளுங்கள்.'],['Listen to someone you often overlook.','அடிக்கடி கவனிக்கத் தவறுபவர் சொல்வதைக் கேளுங்கள்.'],['Give a difficult choice a moment of stillness. Then choose.','கடினமான முடிவுக்கு முன் சற்றே அமைதி காத்து முடிவெடுங்கள்.'],['Name one worry you can entrust to Krishna.','கண்ணனிடம் ஒப்படைக்கக்கூடிய ஒரு கவலையை நினையுங்கள்.'],['Take the first step you now know is yours to take.','உங்களுக்குரிய முதல் அடியை எடுத்து வையுங்கள்.']]
+]
+function practice(i,j,ref,question){
+ const tr=words,act=acts[i][j][+tamil],part=el('details')
+ part.className='act'
+ part.append(el('summary',tr('Try this today','இன்று செய்து பாருங்கள்')),el('p',act),makeButton(tr('Reflect privately','தனியாக எழுதுங்கள்'),()=>journal(ref,act+' '+question)))
+ return part
+}
+
 const pilgrimages=[
  ['duty','Duty','கடமை',['2.46','2.47','2.48','3.30','9.27']],
  ['remembrance','Remembrance','நினைவு',['6.26','8.7','8.13','9.27']],
@@ -616,7 +650,7 @@ function pathsInit(){
   const lang=makeButton(toggle.textContent,()=>toggle.click());lang.className='walkLang';
   panel.append(lang,smallBloom(j,ids.length),el('small',p[1+Number(tamil)]+'　'+(j+1)+' / '+ids.length),progress,h,
    el('small',tr('Reflection · Gītā ','சிந்தனை · கீதை ')+ref),el('p',r[k+1]),details,
-   el('blockquote',r[k+2]),actions,makeButton(tr('Write a reflection','குறிப்பு எழுதுக'),()=>journal(ref)),makeButton(tr('Ask about this verse','இப்பாடலைப் பற்றிக் கேளுங்கள்'),()=>$('#explain').click()));
+   el('blockquote',r[k+2]),practice(i,j,ref,r[k+2]),actions,makeButton(tr('Write a reflection','குறிப்பு எழுதுக'),()=>journal(ref)),makeButton(tr('Ask about this verse','இப்பாடலைப் பற்றிக் கேளுங்கள்'),()=>$('#explain').click()));
   if(move){h.focus({preventScroll:true});$('article').scrollTop=0}
  }
  beginPath=go;toggle.onclick=languageChange;syncPath=()=>{if(walk)go(walk.i,walk.j,true);else {labels();if(rows[pos])select(pos,false)}};
@@ -648,13 +682,13 @@ function scene(n){
 }
 function door(label,href){const a=el('a',label);a.href=href;a.onclick=()=>dialog.close();return a}
 function gallery(view='start',n=0){
- const tr=words,k=Number(tamil),heading=view==='time'?tr('Sacred time','புனிதக் காலம்'):view==='book'?tr('Eleven chapters','பதினொரு அத்தியாயங்கள்'):tr('Explore','தேடுங்கள்')
+ const tr=words,k=Number(tamil),heading=view==='ages'?tr('Four yugas','நான்கு யுகங்கள்'):view==='path'?tr('My path','என் பாதை'):view==='time'?tr('Sacred time','புனிதக் காலம்'):view==='book'?tr('Eleven chapters','பதினொரு அத்தியாயங்கள்'):tr('Explore','தேடுங்கள்')
  show(heading);box.className='gate';box.lang=tamil?'ta':'en'
  const nav=el('div');nav.className='gateNav'
  if(view!=='start')nav.append(makeButton(tr('‹ Explore','‹ தேடுங்கள்'),()=>gallery(view==='chapter'?'book':'start')))
  nav.append(makeButton(tr('தமிழ்','English'),()=>{languageChange();gallery(view,n)}))
  box.append(nav)
- if(view==='start'){
+ if(view==='ages'){ageView(n)}else if(view==='start'){
   const list=el('div');list.className='doors'
   function tile(j,title,action){
    const a=typeof action==='string'?door('',action):makeButton('',action)
@@ -666,7 +700,7 @@ function gallery(view='start',n=0){
   tile(0,tr('Bhagavad Gītā','பகவத் கீதை'),'/krishnaverse#2.47')
   tile(6,tr('Storybook','கதைகள்'),'/krishnaverse#kids/1')
   tile(5,tr('Songbook','பாடல்கள்'),'/krishnaverse#kids/1/song')
-  box.append(list,makeButton(tr('Search, saved readings and sources','தேடல், சேமிப்பு, நூல் விவரம்'),toolSheet))
+  box.append(list,makeButton(tr('The four yugas','நான்கு யுகங்கள்'),()=>gallery('ages')),makeButton(tr('Search, saved readings and sources','தேடல், சேமிப்பு, நூல் விவரம்'),toolSheet))
  }else if(view==='book'){
   const list=el('div');list.className='doors'
   titles.forEach((t,j)=>{const a=makeButton('',()=>gallery('chapter',j));a.append(scene(j),el('strong',(j+1)+' · '+t[k]));list.append(a)})
@@ -685,7 +719,7 @@ function gallery(view='start',n=0){
   const p=cycle[n],bar=el('div');bar.className='gateSteps'
   box.append(scene(p[5]),el('small',tr('A reading through the ages','யுகங்களின் வழியே')+' · '+(n+1)+' / '+cycle.length),el('h3',p[1+k]),el('p',p[3+k]),door(tr('Read Gītā ','கீதை ')+p[0]+' ↗','/krishnaverse#'+p[0]))
   const back=makeButton('←',()=>gallery('time',n-1));back.disabled=!n;back.ariaLabel=tr('Previous','முந்தையது')
-  bar.append(back,n===cycle.length-1?makeButton(tr('My path →','என் பாதை →'),()=>gallery('path')):makeButton(tr('Continue →','தொடர்க →'),()=>gallery('time',n+1)));box.append(bar)
+  bar.append(back,n===cycle.length-1?makeButton(tr('My path →','என் பாதை →'),()=>gallery('path')):makeButton(tr('Continue →','தொடர்க →'),()=>gallery('time',n+1)));box.append(bar);if(n===3)box.append(makeButton(tr('The four yugas','நான்கு யுகங்கள்'),()=>gallery('ages')))
  }else{
   box.append(scene(4),el('h3',tr('One step at a time','ஒவ்வொரு படியாக')))
   pilgrimages.forEach((p,j)=>{
@@ -823,8 +857,8 @@ function select(i,push=true){
  $('#total').textContent=saved.size;$('#save').textContent=saved.has(r.uid)?'✓ Saved':'＋ Save';$('#save').setAttribute('aria-pressed',saved.has(r.uid));paired(r);draw()
 }
 function resolve(){
- if(['#explore','#time','#path','#chapters'].includes(location.hash)){
-  const view={'#explore':'start','#time':'time','#path':'path','#chapters':'book'}[location.hash]
+ if(['#ages','#explore','#time','#path','#chapters'].includes(location.hash)){
+  const view={'#ages':'ages','#explore':'start','#time':'time','#path':'path','#chapters':'book'}[location.hash]
   select(rows.findIndex(r=>r.ref===fallback),false);gallery(view);return
  }
  if(location.hash.startsWith('#kids')){location.reload();return}if(ik&&book===/^#\d/.test(location.hash)){location.reload();return}if(resolvePath())return;let i=rows.findIndex(r=>r.ref===(location.hash.slice(book?3:1)||fallback));select(i<0?rows.findIndex(r=>r.ref===fallback):i,false);if(i<0)$('#error').textContent='We couldn’t find that passage. Showing '+fallback+'.'}
@@ -897,7 +931,7 @@ function guideInit(){
   const quote=el('blockquote',r.en);
   box.append(el('small','Bhagavad Gītā  ·  '+ref),h,quote,link('Annie Besant · Wikisource ↗',r.url),link('CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/'),p);
   if(!ta)box.append(el('strong','Try this today'),el('p',practice));
-  const bar=el('div');bar.className='actions';bar.append(makeButton(ta?'English':'தமிழ்',()=>paint(x,!ta)),readButton(ref));box.append(bar);
+  const bar=el('div');bar.className='actions';bar.append(makeButton(ta?'English':'தமிழ்',()=>paint(x,!ta)),readButton(ref));box.append(bar);if(n===3)box.append(makeButton(tr('The four yugas','நான்கு யுகங்கள்'),()=>gallery('ages')));
   listen(ta?thought:meaning+' '+practice,ta?'ta':'en');
   box.append(makeButton('Krishna Guide · '+ref,()=>explainVerse(ref,ta?'ta':'en')),el('small','Read alongside'),readButton(x[7]),readButton(x[8]),makeButton('Explore another question',ask));dialog.scrollTop=0
  }

@@ -35,3 +35,6 @@ Use #kids/1/song for the songbook. Each sing-along includes two verses, a refrai
 ## Explore
 
 Open #explore, #chapters, #time or #path. The chapter readings and seven sacred time meditations are editorial. The original transcription retains the dash at 8.7. Progress stays on the reading device. Continuous narration depends on locally available voices. The melodies include a synthesized Govinda refrain. Full vocal recordings remain open. Run node explore.test.mjs alongside the other tests.
+
+## Four yugas and daily practice
+Open #ages. The durations follow Bhāgavatam 3.11.18–19 and the devotional associations follow 12.3.52. The suggested Gītā readings and daily practices are editorial. All fourteen prompts use the existing encrypted journal.
