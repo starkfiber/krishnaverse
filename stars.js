@@ -700,6 +700,7 @@ function gallery(view='start',n=0){
   tile(0,tr('Bhagavad Gītā','பகவத் கீதை'),'/krishnaverse#2.47')
   tile(6,tr('Storybook','கதைகள்'),'/krishnaverse#kids/1')
   tile(5,tr('Songbook','பாடல்கள்'),'/krishnaverse#kids/1/song')
+  box.append(door(tr('The Gift of Sight · Gītā 11 →','தெய்வீகப் பார்வை · கீதை 11 →'),'/krishnaverse#darshan'))
   box.append(list,makeButton(tr('The four yugas','நான்கு யுகங்கள்'),()=>gallery('ages')),makeButton(tr('Search, saved readings and sources','தேடல், சேமிப்பு, நூல் விவரம்'),toolSheet))
  }else if(view==='book'){
   const list=el('div');list.className='doors'
@@ -857,6 +858,12 @@ function select(i,push=true){
  $('#total').textContent=saved.size;$('#save').textContent=saved.has(r.uid)?'✓ Saved':'＋ Save';$('#save').setAttribute('aria-pressed',saved.has(r.uid));paired(r);draw()
 }
 function resolve(){
+ if(!ik&&/^#offering\/(en|ta)$/.test(location.hash)){
+  tamil=location.hash.endsWith('/ta');languageUI()
+  history.replaceState(null,'','#11.55')
+  select(rows.findIndex(r=>r.ref==='11.55'),false)
+  journal('11.55',words('What could you offer Krishna today, with no ill will towards any being?','எந்த உயிரிடமும் பகை கொள்ளாமல் இன்று கண்ணனுக்கு என்ன அர்ப்பணிக்கலாம்?'));return
+ }
  if(['#ages','#explore','#time','#path','#chapters'].includes(location.hash)){
   const view={'#ages':'ages','#explore':'start','#time':'time','#path':'path','#chapters':'book'}[location.hash]
   select(rows.findIndex(r=>r.ref===fallback),false);gallery(view);return
