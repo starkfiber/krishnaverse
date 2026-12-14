@@ -280,3 +280,24 @@ body.garden{display:block;height:100dvh;min-height:0;max-width:none;background:r
 #line.mode1 span:is(:nth-child(5),:nth-child(6),:nth-child(n+11)){color:#ffc181}
 #line.mode1 span:is(:nth-child(5),:nth-child(7),:nth-child(11),:nth-child(13)){margin-top:12px}
 @media(max-width:950px){.original{margin:5px 0;padding:6px 0}.original figcaption{font-size:17px}.rose #story:has(.original)>span{font-size:12px}.rose #story:has(.original) summary{padding:3px 0}.rose #story:has(.original) details{margin:0}.garden:has(.mode1) .painting{max-width:39dvh}}
+.scene{display:block;width:100%;aspect-ratio:1.38;background-image:var(--artwork);background-size:304% 405%;border-radius:14px;box-shadow:inset 0 0 0 1px #ffd98f44}
+.gateNav,.gateSteps{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px}
+.gateNav button:last-child{margin-left:auto}
+.doors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.doors a,.doors button{margin:0;padding:0;background:transparent;color:var(--ink);border:0;text-align:left}
+.doors strong{display:block;padding:6px 0;font:20px Georgia}
+.gate:lang(ta) strong{font:15px/1.6 system-ui}
+.gate>.scene{max-width:min(100%,38vh);margin:8px auto 16px}
+.gate h3{font:30px/1.4 Georgia;margin:8px 0}
+.gate>a,.gate>button{display:block;padding:12px;color:var(--gold);margin:8px 0;width:100%;border:1px solid var(--line);border-radius:15px}
+#story .pictureLink{display:flex;align-items:center;gap:10px;background:none;border:none;color:var(--gold);padding:0}
+.pictureLink .scene{width:72px;border-radius:8px}
+#story:has(.original)>a{margin-bottom:0}
+#autoRead{margin:auto 0 8px;align-self:start;font-size:14px}
+#autoRead[hidden]{display:none}
+#line strong{font-weight:400}
+#line strong.lit{color:#ffdc90}
+@media(max-width:680px){header .logo{font-size:18px}header #explore{padding:4px 7px;font-size:13px}header #lng{padding:4px 6px}.doors strong{font-size:17px}}
+.versePairs{display:grid;grid-template-columns:1fr 1fr;text-align:center;gap:6px}
+.versePairs a{color:var(--gold);padding:12px 0;border:1px solid var(--line);border-radius:12px}
+.gate .doors button{text-align:left;padding:0;background:none;border:0}
