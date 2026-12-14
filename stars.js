@@ -323,7 +323,7 @@ const lenses=['Notice','Reconsider','Practise'];
 let rows,chapters,pos=0,draw=()=>{},saved=new Set();
 const storage=ik?'kv-reflections-v1-ik':'kv-besant-1922';
 function makeButton(text,fn){let b=el('button',text);b.onclick=fn;return b}
-function show(title){box.className='';$('#title').textContent=title;box.replaceChildren();dialog.showModal()}
+function show(title){box.lang='en';box.className='';$('#title').textContent=title;box.replaceChildren();dialog.showModal()}
 $('#close').onclick=()=>dialog.close();
 const pathNotes={
  "2.46": [
@@ -452,9 +452,125 @@ const pilgrimages=[
  ['remembrance','Remembrance','நினைவு',['6.26','8.7','8.13','9.27']],
  ['surrender','Surrender','சரணாகதி',['2.20','18.61','18.63','18.66','18.73']]
 ];
-let walk=null,tamil=false;
+const preferences='kv7.intent.'+(ik?'ik':'bg'),vault='kv7.reflections',languageKey='kv7.language';
+function pref(key){try{return localStorage.getItem(key)}catch{return null}}
+function remember(key,value){try{localStorage.setItem(key,value);return true}catch{return false}}
+function words(en,ta){return tamil?ta:en}
+function languageUI(){
+ $('#today').textContent=words('☼ Today','☼ இன்று');
+ $('#journal').textContent=words('My journal','என் குறிப்புகள்');
+ $('#guide').textContent=words('Guide ↗','வழிகாட்டி ↗');
+ $('.daily').lang=tamil?'ta':'en';
+ $('#petalName').textContent=ik?words('Rose lotus','செந்தாமரை'):words('Blue lotus','நீலத் தாமரை');
+}
+function languageChange(){
+ tamil=!tamil;remember(languageKey,tamil?'ta':'en');languageUI();syncPath()
+}
+let syncPath=()=>{},beginPath=()=>{};
+function smallBloom(j,n){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','-40 -40 80 80');svg.setAttribute('aria-hidden','true');svg.classList.add('little');
+ for(let i=0;i<n*2;i++){
+ const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d','M0 -4 Q-15 -19 0 -36 Q15 -19 0 -4Z');p.setAttribute('transform','rotate('+i*180/n+')');if(i% n<=j)p.classList.add('lit');svg.append(p)
+ }return svg
+}
+function dailyWisdom(){
+ const d=new Date(),list=ik?bridges:pilgrimages;
+ let choice=Number(pref(preferences)??-1);
+ if(!Number.isInteger(choice)||choice<0||choice>=list.length)choice=-1;
+ function render(){
+  show(words('For today','இன்றைய சிந்தனை'));box.className='reading dawn';box.lang=tamil?'ta':'en';
+  const change=makeButton(words('தமிழ்','English'),()=>{languageChange();render()});
+  const sel=el('select');sel.ariaLabel=words('What would you like to nurture?','எதை வளர்க்க விரும்புகிறீர்கள்?');
+  sel.add(new Option(words('A little of everything','அனைத்திலிருந்தும்'),'-1'));
+  list.forEach((p,i)=>sel.add(new Option(p[tamil?(ik?3:2):1],String(i))));
+  sel.value=String(choice);
+  sel.onchange=()=>{choice=Number(sel.value);if(!remember(preferences,String(choice))){render();box.append(el('p',words('Just for today. This choice could not be saved.','இன்றைக்கு மட்டும். தேர்வைச் சேமிக்க முடியவில்லை.')))}else render()};
+  const i=choice<0?dayIndex(d,list.length):choice,x=list[i],ids=ik?[0,1,2]:x[3],j=dayIndex(d,ids.length),ref=ik?(i+1)+'.'+(j+1):ids[j];
+  const note=ik?x:pathNotes[ref],k=tamil?3:0;
+  const title=ik?x[tamil?3:1]:note[k],body=ik?x[tamil?4:2]:note[k+1];
+  const prompts=[['Who comes to mind?','யார் உங்கள் நினைவுக்கு வருகிறார்?'],['Recall a moment yesterday when this mattered.','நேற்று இது முக்கியமாக இருந்த ஒரு தருணத்தை நினைவுகூருங்கள்.'],['What small act could carry this into your day?','இந்தச் சிந்தனையை இன்று எந்தச் சிறிய செயலால் வாழ முடியும்?']];
+  const practice=ik?prompts[j][+tamil]:note[k+2];
+  box.append(change,el('small',d.toLocaleDateString(tamil?'ta-IN':'en-GB',{day:'numeric',month:'long'})),el('label',sel.ariaLabel),sel,smallBloom(j,ids.length),el('h3',title),el('small',ik?'Ilangkural · IK (Infinite Krishna)':words('Gītā ','கீதை ')+ref),el('p',body),el('blockquote',practice),
+   makeButton(words('Write a reflection','குறிப்பு எழுதுக'),()=>journal(ref,practice)),
+   makeButton(words('Open the reading →','படிக்க →'),()=>{if(ik){select(i*3+j);$('#book').scrollIntoView()}else beginPath(i,j)}),
+   makeButton(words('More readings','மேலும் படிக்க'),()=>$('#moreDaily').click()));
+  dialog.scrollTop=0
+ }
+ render()
+}
+const bytes=new TextEncoder(),to64=a=>btoa(Array.from(new Uint8Array(a),n=>String.fromCharCode(n)).join('')),from64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+async function derive(secret,salt){
+ const k=await crypto.subtle.importKey('raw',bytes.encode(secret),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,hash:'SHA-256',iterations:600000},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+function journal(ref=rows[pos].ref,prompt=''){
+ const tr=words,exists=pref(vault)!==null;
+ show(tr('My journal','என் குறிப்புகள்'));box.lang=tamil?'ta':'en';box.className='reading diary';
+ const wrap=el('div'),pass=el('input'),confirm=el('input'),err=el('p'),open=el('button',exists?tr('Unlock','திறக்க'):tr('Begin','தொடங்குக'));
+ let snapshot=pref(vault),key=null,records=[],timer,closed=false,dirty=false,salt;
+ const context=ik?'Ilangkural':'Gītā',tag=context+' · '+ref;
+ const bridge=ik?bridges[parseInt(ref)-1]:null;
+ const thought=prompt||(ik?bridge[tamil?4:2]:pathNotes[ref]?.[tamil?5:2])||tr('What stays with you from this verse?','இந்தப் பாடலில் எது உங்கள் மனதில் நிலைக்கிறது?');
+ function clear(){if(closed)return;closed=true;clearTimeout(timer);key=null;records=[];wrap.replaceChildren();pass.value=confirm.value='';dialog.removeEventListener('cancel',cancel);$('#close').onclick=()=>dialog.close();window.removeEventListener('pagehide',lock)}
+ function lock(){clear();dialog.close()}
+ function cancel(e){if(dirty&&!window.confirm(tr('Discard unsaved words?','சேமிக்காத குறிப்பை நீக்கவா?'))){e.preventDefault();return}lock()}
+ function touch(){clearTimeout(timer);timer=setTimeout(lock,300000)}
+ window.addEventListener('pagehide',lock);dialog.addEventListener('cancel',cancel);dialog.addEventListener('close',clear,{once:true});$('#close').onclick=cancel;
+ wrap.oninput=wrap.onclick=touch;touch();
+ for(const x of [pass,confirm]){x.type='password';x.autocomplete='off';x.maxLength=256}
+ pass.placeholder=pass.ariaLabel=tr('Passphrase','கடவுச்சொல்');confirm.placeholder=confirm.ariaLabel=tr('Repeat passphrase','மீண்டும் உள்ளிடுங்கள்');
+ err.setAttribute('role','status');box.append(wrap);
+ wrap.append(el('small',tag),el('p',tr('Your words stay in this browser, away from the Guide. Clearing browser data or losing your passphrase means losing your journal. It locks after five quiet minutes.','உங்கள் குறிப்புகள் இந்த உலாவியில் மட்டுமே இருக்கும். வழிகாட்டியுடன் பகிரப்படாது. உலாவித் தரவை அழித்தாலோ கடவுச்சொல்லை மறந்தாலோ குறிப்புகளை மீட்க முடியாது. ஐந்து நிமிடங்கள் பயன்படுத்தாவிட்டால் பூட்டப்படும்.')));
+ if(!exists)wrap.append(el('p',tr('Choose at least 12 characters. Your first saved entry sets the passphrase.','குறைந்தது 12 எழுத்துகள் தேவை. முதல் குறிப்பைச் சேமிக்கும்போது கடவுச்சொல் அமைக்கப்படும்.')));
+ wrap.append(pass);if(!exists)wrap.append(confirm);wrap.append(open,err);dialog.scrollTop=0;
+ open.onclick=async()=>{
+  if(!exists&&(pass.value.length<12||pass.value!==confirm.value)){err.textContent=tr('Use 12 or more characters and enter them twice alike.','குறைந்தது 12 எழுத்துகளை இருமுறையும் ஒரே மாதிரி உள்ளிடுங்கள்.');return}
+  open.disabled=true;
+  try{
+   const data=snapshot===null?null:JSON.parse(snapshot);
+   salt=data?from64(data.s):crypto.getRandomValues(new Uint8Array(16));
+   const derived=await derive(pass.value,salt);if(closed)return;
+   const entries=data?JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(data.iv)},derived,from64(data.ct)))):[];
+   if(closed)return;key=derived;records=entries;pass.value=confirm.value='';edit()
+  }catch{err.textContent=tr('Could not open the journal. Check your passphrase and browser settings.','குறிப்பைத் திறக்க முடியவில்லை. கடவுச்சொல்லையும் உலாவி அமைப்புகளையும் சரிபாருங்கள்.')}
+  finally{open.disabled=false}
+ };
+ function edit(index=-1){
+  const item=records[index],field=el('textarea'),save=el('button',tr('Save reflection','சேமிக்க')),note=el('p'),del=el('button',tr('Delete entry','குறிப்பை நீக்குக'));
+  field.maxLength=5000;field.rows=5;field.spellcheck=false;field.autocomplete='off';field.ariaLabel=tr('Your reflection','உங்கள் சிந்தனை');field.value=item?.text||'';field.oninput=()=>{dirty=field.value!==(item?.text||'')};
+  note.setAttribute('role','status');wrap.replaceChildren(el('small',item?.tag||tag),el('p',item?.thought||thought),field,save,makeButton(tr('Lock','பூட்டு'),cancel));if(item)wrap.append(del);wrap.append(note);
+  async function write(remove){
+   if(remove&&!window.confirm((records.length===1?tr('Delete the last entry and reset your journal?','கடைசிக் குறிப்பை நீக்கி மீண்டும் தொடங்கவா?'):tr('Delete this entry?','இந்தக் குறிப்பை நீக்கவா?'))))return;
+   if(!remove&&!field.value.trim()){note.textContent=tr('Write something first.','முதலில் எழுதுங்கள்.');return}
+   const next=records.slice(),entry={tag:item?.tag||tag,thought:item?.thought||thought,text:field.value,date:new Date().toISOString()};
+   if(remove)next.splice(index,1);else if(item)next[index]=entry;else next.unshift(entry);
+   wrap.inert=true;
+   try{
+    const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes.encode(JSON.stringify(next)));
+    if(closed)return;
+    const raw=JSON.stringify({s:to64(salt),iv:to64(iv),ct:to64(ct)});
+    if(localStorage.getItem(vault)!==snapshot)throw Error();
+    if(remove&&!next.length){
+     localStorage.removeItem(vault);snapshot=null;records=[];dirty=false;lock();return
+    }
+    if(!remember(vault,raw))throw Error();
+    snapshot=raw;records=next;dirty=false;edit();wrap.prepend(el('strong',remove?tr('Entry deleted','நீக்கப்பட்டது'):tr('Saved here','சேமிக்கப்பட்டது')))
+   }catch{note.textContent=tr('Not saved. Keep a copy and check other tabs or available space.','சேமிக்க முடியவில்லை. நகலெடுத்து மற்ற சாளரங்களையும் இடவசதியையும் சரிபாருங்கள்.')}
+   finally{wrap.inert=false}
+  }
+  save.onclick=()=>write(false);del.onclick=()=>write(true);
+  const change=i=>{if(!dirty||window.confirm(tr('Discard unsaved words?','சேமிக்காத குறிப்பை நீக்கவா?'))){dirty=false;edit(i)}};
+  if(item)wrap.append(makeButton(tr('New reflection','புதிய குறிப்பு'),()=>change(-1)));
+  records.forEach((r,i)=>wrap.append(makeButton(r.tag+' · '+new Date(r.date).toLocaleDateString(tamil?'ta-IN':'en-GB')+' · '+r.text.slice(0,32),()=>change(i))));
+  dialog.scrollTop=0
+ }
+}
+
+let walk=null,tamil=pref(languageKey)==='ta';
 function pathsInit(){
- if(ik)return;
+ document.body.classList.toggle('rose',ik);
+ $('#journal').onclick=()=>journal();$('#today').onclick=dailyWisdom;languageUI();
+ if(ik){const t=makeButton(tamil?'English':'தமிழ்',languageChange);syncPath=()=>{t.textContent=tamil?'English':'தமிழ்';if(rows[pos])select(pos,false)};$('.caption').append(t);return}
  const nav=el('div'),rail=el('div'),panel=el('section'),toggle=el('button'),head=el('div'),intro=el('h2');
  nav.id='pilgrim';rail.id='ways';panel.id='walk';panel.hidden=true;head.append(intro,toggle);nav.append(head,rail);
  $('#sky').prepend(nav);$('article').prepend(panel);
@@ -490,18 +606,18 @@ function pathsInit(){
     panel.replaceChildren(el('h2',tr('For you, Krishna.','கிருஷ்ணா, உனக்கே.')),el('p',tr('May the work of these hands be an offering to you.','இந்தக் கரங்களின் செயல் உனக்கு அர்ப்பணமாகட்டும்.')),makeButton(tr('Return to the Lotus','தாமரைக்குத் திரும்புக'),()=>{select(pos);nav.scrollIntoView()}));panel.scrollIntoView({block:'start'})
    }));
   const lang=makeButton(toggle.textContent,()=>toggle.click());lang.className='walkLang';
-  panel.append(lang,el('small',p[1+Number(tamil)]+'　'+(j+1)+' / '+ids.length),progress,h,
+  panel.append(lang,smallBloom(j,ids.length),el('small',p[1+Number(tamil)]+'　'+(j+1)+' / '+ids.length),progress,h,
    el('small',tr('Reflection · Gītā ','சிந்தனை · கீதை ')+ref),el('p',r[k+1]),details,
-   el('blockquote',r[k+2]),actions,makeButton(tr('Ask about this verse','இப்பாடலைப் பற்றிக் கேளுங்கள்'),()=>$('#explain').click()));
+   el('blockquote',r[k+2]),actions,makeButton(tr('Write a reflection','குறிப்பு எழுதுக'),()=>journal(ref)),makeButton(tr('Ask about this verse','இப்பாடலைப் பற்றிக் கேளுங்கள்'),()=>$('#explain').click()));
   if(move){h.focus({preventScroll:true});panel.scrollIntoView({block:'start'})}
  }
- toggle.onclick=()=>{tamil=!tamil;if(walk)go(walk.i,walk.j,true);else labels()};
+ beginPath=go;toggle.onclick=languageChange;syncPath=()=>{if(walk)go(walk.i,walk.j,true);else labels()};
  leavePath=()=>{walk=null;panel.hidden=true;labels()};
  resolvePath=()=>{
   const m=location.hash.match(/^#(duty|remembrance|surrender)\/([1-5])\/(ta|en)$/);
   if(!m)return false;const i=pilgrimages.findIndex(p=>p[0]===m[1]),j=Number(m[2])-1;
   if(!pilgrimages[i][3][j])return false;
-  tamil=m[3]==='ta';openStep(i,j,true);return true
+  tamil=m[3]==='ta';languageUI();openStep(i,j,true);return true
  };
  labels()
 }
@@ -516,12 +632,13 @@ function select(i,push=true){
  $('#error').textContent='';$('#name').textContent=r.title;$('#book').textContent=name+'　 /　'+(ik?'Reflection ':'BG ')+ref;
  document.title=name+' · '+(ik?'Reflection ':'BG ')+ref+' · Krishnaverse';
  $('#choose').textContent=(ik?'Theme '+c+' · Reflection ':'Chapter '+c+' · Verse ')+v+'　⌄';
- if(ik)$('#story').replaceChildren(el('small',r.theme),el('p',r.question),el('p','Ilangkural by IK (Infinite Krishna) · Inspired by the Bhagavad Gītā. These companion questions explore its themes in daily life.'));
+ if(ik)$('#story').replaceChildren(smallBloom(+v-1,3),el('small',r.theme),el('p',r.question),el('p','Ilangkural by IK (Infinite Krishna) · Inspired by the Bhagavad Gītā. These companion questions explore its themes in daily life.'));
  else {
   const sa=el('p',r.sa);sa.lang='sa';
   $('#story').replaceChildren(sa,el('small','English · Annie Besant, 1922'),el('p',r.en),link('Wikisource contributors ↗',r.url),document.createTextNode(' · '),link('CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/'));
  }
  const cross=bridgeFor(ref);if(cross){cross.className='bridge';$('#story').append(cross)}
+ if(ik)$('#story').append(makeButton(words('Write a reflection','குறிப்பு எழுதுக'),()=>journal(ref)));
  $('#explain').textContent=ik?'Explore Gītā '+bridges[Number(c)-1][0]+' with Krishna Guide':'Krishna Guide · '+ref;
  $('#trail').textContent=ik?'Continue reflecting':r.guides?'Read together':'Explore this chapter';
  const paths=$('#paths');paths.replaceChildren();
@@ -624,10 +741,10 @@ function guideInit(){
   };
   for(const x of lessons)box.append(makeButton(x[1],()=>paint(x)));dialog.scrollTop=0;
  }
- daily.onclick=()=>{
+ $('#moreDaily').onclick=()=>{
   const d=new Date();show(d.toLocaleDateString('en-GB',{day:'numeric',month:'long'}));box.className='reading';
-  if(!ik)return paint(lessons[dayIndex(d,lessons.length)]);
-  pause(dayIndex(d,rows.length),false,true)
+  if(!ik)return paint(lessons[dayIndex(d,lessons.length)],tamil);
+  pause(dayIndex(d,rows.length),tamil,true)
  };
  function pause(i,ta=false,today=false){
   const r=rows[i],idx=parseInt(r.ref)-1,[ref,title,thought,tamil,taThought]=bridges[idx];
@@ -750,18 +867,19 @@ async function init(){
  try{await universe(await import('./three.module.min.js'))}catch{flat()}
 }
 function flat(){
- $('.switch').remove();draw=()=>{};stage.className='flat';stage.replaceChildren(...chapters.map((a,j)=>makeButton(String(j+1),()=>browse(j))));$('.tools').hidden=true;$('.tools').remove();$('#tip').textContent='3D unavailable. Use the index to browse.';$('#key').textContent='Choose a '+section
+ draw=()=>{};stage.className='flat';stage.replaceChildren(...chapters.map((a,j)=>makeButton(String(j+1),()=>browse(j))));$('.tools').hidden=true;$('.tools').remove();$('#tip').textContent='3D unavailable. Use the index to browse.';$('#key').textContent='Choose a '+section
 }
 async function universe(T){
  const phone=matchMedia('(max-width: 680px)').matches;
  const canvas=$('canvas'),renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
  const camera=new T.PerspectiveCamera(39,1,.1,100),scene=new T.Scene(),lotus=new T.Group();
  scene.add(lotus);camera.position.z=12;
- const TAU=2*Math.PI,N=chapters.length,C=ik?0xffa374:0x55e1dc,G=0xffce79;
+ const TAU=2*Math.PI,N=chapters.length,C=ik?0xff6090:0x52beff,G=ik?0xffad71:0xffda87;
  const points=[],wires=[],glints=[],tips=[],labels=[],tints=[],dust=[];
  const vec=(a,r,z)=>new T.Vector3(Math.cos(a)*r,Math.sin(a)*r,z);
  function petal(j,t,k){
   const s=Math.sin(Math.PI*t),angle=Math.PI/2-j*TAU/N+.20*s+Math.sin(t*TAU)*.047+k*s*.94*Math.PI/N;
+  if(ik)return vec(Math.PI/2-j*TAU/N-.17*s+k*Math.pow(s,.65)*.32,.30+2.87*t,1.28*s*(1-k*k)-.28*t);
   return vec(angle,.36+2.84*t+.06*s*k,1.06*s*(1-k*k)+.43*Math.sin(t*TAU+j*TAU*3/N)-.48*t)
  }
  function path(array,fn,n=phone?32:54){let last=fn(0);for(let i=1;i<=n;i++){const next=fn(i/n);array.push(last,next);last=next}}
@@ -778,49 +896,14 @@ async function universe(T){
   tips.push(vec(Math.PI/2-j*TAU/N,3.63,0));
   const tag=makeButton(String(j+1),()=>select(idx[0]));tag.tabIndex=-1;$('#tags').append(tag);labels.push(tag)
  }
- const meshA=lines(wires,C,.145),meshB=lines(glints,C,.34);
- const initial=points.slice(),nodes=[],edges=[];
- chapters.forEach((idx,j)=>{
-  const a=Math.PI/2-j*TAU/N;
-  const origin=vec(a,2.38,.63*Math.sin(3*a));
-  for(let k=0;k<idx.length;k++){
-   const theta=2.39996*k,dist=.46*Math.sqrt((k+.8)/idx.length);
-   const v=vec(theta,dist,Math.sin(theta*3)*.35).add(origin);
-   nodes[idx[k]]=v;
-   if(k)edges.push(nodes[idx[k-1]],v)
-  }
- });
- const network=lines(edges,C,.37);network.visible=false;
- let graph=false,links;
- function connections(){
-
-  const related=rows[pos].edges.map(e=>e.j);
-  if(links){lotus.remove(links);links.geometry.dispose();links.material.dispose();links=null}
-  if(!graph)return;
-  const segs=[];
-  for(let i of related){
-   const curve=new T.QuadraticBezierCurve3(nodes[pos],new T.Vector3(0,0,1.3),nodes[i]);
-   path(segs,t=>curve.getPoint(t),32)
-  }
-  if(graph&&segs.length)links=lines(segs,G,.97);
-  if(graph)$('#tip').textContent=(ik?rows[pos].theme:'BG '+rows[pos].ref)+'　→　'+related.map(i=>rows[i].ref).join('  /  ');
+ lines(wires,C,ik?.22:.16);lines(glints,C,.48);
+ if(ik){
+  const inner=[];
+  for(let j=0;j<N;j++)for(let k=-3;k<=3;k++)path(inner,t=>{
+   const s=Math.sin(Math.PI*t);return vec(Math.PI/2-(j+.5)*TAU/N+.28*s+k*.1*s,.3+1.7*t,.65+s*.56)
+  });
+  lines(inner,G,.35)
  }
- async function switchMode(on){
-  graph=on;meshA.visible=meshB.visible=!on;network.visible=on;
-  $('#flower').setAttribute('aria-pressed',!on);$('#graph').setAttribute('aria-pressed',on);
-  points.splice(0,points.length,...(on?nodes:initial));
-  stars.geometry.setFromPoints(points);stars.geometry.attributes.position.needsUpdate=true;
-  stars.geometry.computeBoundingSphere();
-  $('#key').textContent=on?'Gold links · '+(ik?'Related reflections':'Reading paths'):'One petal per '+section+' · One star per '+unit;
-  $('#tip').textContent='Drag to orbit · Tap a star to read';
-  draw();
-
-
-
-
-
- }
- $('#flower').onclick=()=>switchMode(false);$('#graph').onclick=()=>switchMode(true);
  const ornaments=[];
  for(let radius of [.46,.54,3.30,3.38])path(ornaments,t=>vec(t*TAU,radius,0),160);
  for(let i=0;i<180;i++)ornaments.push(vec(i*TAU/180,3.30,0),vec(i*TAU/180,i%5?3.33:3.38,0));
@@ -861,6 +944,9 @@ async function universe(T){
   let dt=Math.min(50,now-last)/1000;last=now;
   if(play&&!drag){spin+=dt*.048;ring.rotation.z+=dt*.24;field.rotation.z-=dt*.009}
   lotus.rotation.set(pitch,.12,spin);
+  const pulse=play&&!motion.matches?Math.sin(now*.002):0;
+  marker.material.uniforms.alpha.value=2.4+.6*pulse;
+  focus.material.opacity=.72+.19*pulse;
   renderer.render(scene,camera);
   const w=canvas.clientWidth,h=canvas.clientHeight;
   for(let j=0;j<N;j++){
@@ -870,14 +956,11 @@ async function universe(T){
   if(play&&!drag)schedule()
  }
  draw=()=>{
-  let ch=parseInt(rows[pos].ref)-1,arr=[];if(!graph)for(let k of [-1,0,1])path(arr,t=>petal(ch,t,k));
-  if(graph){arr=[];const idx=chapters[ch];for(let k=1;k<idx.length;k++)arr.push(nodes[idx[k-1]],nodes[idx[k]]);
+  let ch=parseInt(rows[pos].ref)-1,arr=[];
+  for(let k=-5;k<=5;k++)path(arr,t=>petal(ch,t,k/5));
+  if(walk)for(const id of new Set(walk.ids.slice(0,walk.j).map(r=>parseInt(r)-1))){
+    if(id!==ch)for(const k of [-1,1])path(arr,t=>petal(id,t,k))
   }
-  if(walk){
-   const stops=walk.ids.map(id=>points[rows.findIndex(x=>x.ref===id)]);
-   for(let n=1;n<stops.length;n++)arr.push(stops[n-1],stops[n])
-  }
-  connections();
   focus.geometry.dispose();focus.geometry=new T.BufferGeometry().setFromPoints(arr);
   marker.position.copy(points[pos]);labels.forEach((e,i)=>e.className=i===ch?'current':'');schedule()
  };
@@ -901,6 +984,6 @@ async function universe(T){
  new ResizeObserver(resize).observe(stage);
  new IntersectionObserver(entries=>{shown=entries[0].isIntersecting;schedule()}).observe(stage);
  document.addEventListener('visibilitychange',schedule);
- resize();switchMode(false);toggle();stage.dataset.render='webgl'
+ resize();draw();toggle();stage.dataset.render='webgl'
 }
 init().catch(()=>{$('#status').hidden=false;$('main').hidden=true;$('#saved').disabled=true;$('#status').textContent='Unable to open the atlas. ';$('#status').append(makeButton('Retry',()=>location.reload()))});

@@ -7,10 +7,10 @@ The adapted transcription is credited to English Wikisource contributors under h
 Ilangkural offers 33 original SFE prompts. No source book, index, page mappings or recovery material included. Never bundle project history, research or unreviewed inputs.
 
 ## Lotus edition
-Lotus opens by default on both routes. The paired reading index contains 42 editorial comparisons covering 60 distinct verses in all 18 chapters. A chapter invitation takes other verses to a pair. Short word links remain separate. Ilangkural has its own original questions and practices.
+Lotus is the only view on both routes. The paired reading index contains 42 editorial comparisons covering 60 distinct verses in all 18 chapters. A chapter invitation takes other verses to a pair. Short word links remain separate. Ilangkural has its own original questions and practices.
 
 ## Daily companion
-Today uses the local calendar. Eight Gītā lessons rotate independently of the 33 Ilangkural prompts. Tamil reflections are original study aids, not verse translations. Find guidance matches themes on the device. Speech uses only voices marked local by the browser.
+Today uses the local calendar. Readers can choose one of three Gītā paths or eleven Ilangkural themes. Language and focus are saved as unencrypted preferences. The earlier daily readings are under More readings. Tamil reflections are original study aids, not verse translations. Find guidance matches themes on the device. Speech uses only voices marked local by the browser.
 
 ## Krishna Guide
 Run node guide.test.mjs from the repository root with Node 22+. The static build excludes server files. For the SFE host install guide-route.ts as app/api/sfe/krishnaverse/guide/route.ts beside guide-api.mjs and guide-api.d.mts. Allow the exact /api/sfe/krishnaverse/guide path through the host domain dispatcher. Existing SFE session and body validation helpers are required.
@@ -23,3 +23,6 @@ Keep provider configuration outside the repo and web root. Limits per process ar
 
 ## Lotus journeys
 Open #duty/1/en, #remembrance/1/ta or #surrender/1/en. Fourteen steps use thirteen passages. Tamil and English are editorial meditations. The edition remains Sanskrit and English. The guide now accepts only passage-specific response keys, with locally written text for each choice. Unknown choices are withheld. Where no reflection exists, only a reading prompt is offered. Edition changes require explicit review and a new SHA-256 pin. This limits generated text but cannot guarantee the relevance of every choice or replace human review.
+
+## Private reflections
+Journal entries share one encrypted browser vault across the two readers. AES-GCM uses a random IV per write and a key derived with PBKDF2-SHA256, 600000 iterations and a random salt. The passphrase is never saved. No reflections are used for suggestions, requests or chat. Closing the journal or five minutes of inactivity locks it and discards unsaved work. Deleting the last entry resets it. Browser storage loss or a forgotten passphrase cannot be recovered. The lock protects saved data, not an unlocked browser or a compromised device. Avoid concurrent editing in different tabs.
