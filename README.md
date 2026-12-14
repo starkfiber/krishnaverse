@@ -5,3 +5,6 @@ The Gītā reader opens at 2.47. Each record in gita.json links to its discourse
 The adapted transcription is credited to English Wikisource contributors under https://creativecommons.org/licenses/by-sa/4.0/ . Whitespace normalised, notes and English number labels omitted, passages grouped by Sanskrit numbering including 13.1. English labels at 17.19 and 18.14 duplicate the next numbers. Editorial chapter headings and lexical connections are navigation aids.
 
 Ilangkural offers 33 original SFE prompts. No source book, index, page mappings or recovery material included. Never bundle project history, research or unreviewed inputs.
+
+## Lotus edition
+Lotus opens by default on both routes. The paired reading index contains 42 editorial comparisons covering 60 distinct verses in all 18 chapters. A chapter invitation takes other verses to a pair. Short word links remain separate. Ilangkural has its own original questions and practices.

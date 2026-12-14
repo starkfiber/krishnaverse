@@ -12,3 +12,12 @@ h1{font-size:clamp(36px,3.7vw,62px);margin:12px 0 18px}#book{scroll-margin:18px}
 body:has(#ik[aria-current]){background:radial-gradient(ellipse at 28% 20%,#422839,transparent 60%),#120f1b}
 @media(min-width:951px){#sky{position:sticky;top:0;align-self:start}#stage{height:min(68vh,52vw)}main:not([hidden]){grid-template-columns:1.42fr minmax(390px,1fr)}}
 @media(max-width:680px){#stage{height:82vw}#story{padding:18px 0}.grid{grid-template-columns:repeat(5,1fr)}}
+footer{justify-content:center}
+#paths button.pair{width:100%;display:grid;grid-template-columns:1fr auto;gap:7px 12px;text-align:left;align-items:center;padding:16px 17px;background:linear-gradient(110deg,#ffd38a0e,transparent);border:1px solid #ffdc993d;border-radius:14px}
+#paths .pair strong{font:normal 21px/1.18 Georgia;color:#ffe4ae}
+#paths .pair span{grid-row:2;grid-column:1/-1;color:#d3dfe4;line-height:1.55;font-size:15px}
+#paths .pair small{font-size:11px;letter-spacing:.5px}
+#paths button.pair:is(:hover,:focus-visible){border-color:var(--gold);background:#ffd38a14}
+#content>button{display:block;width:100%;margin:6px 0}
+#paths{gap:10px}#trail{display:block;margin-bottom:12px}
+@media(max-width:480px){#paths .pair strong{font-size:19px}#paths button.pair{padding:14px}#reader{font-size:14px}}
