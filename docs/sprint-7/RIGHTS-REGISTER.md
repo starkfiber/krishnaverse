@@ -22,7 +22,11 @@ The supplied inspiration links remain outside the asset list. The old reader and
 - return.webp  `eb5a4686d195472a8251e0a316de5c664caff706be47a4d6b0300a98b87ad735`
 - sight.webp  `094c6a2c385c34fae067234e252f5cb03091ff977bf6a77822c894cf89e254c8`
 
-## Artwork used in the December 15 release
+## Sprint 9 · The exchange
+
+The generated reverse-angle portraits use the project’s dawn scene as a reference. They are editorial illustrations of Arjuna’s request and Krishna’s response. The new conversation.webp is 352758 bytes, SHA-256 1549e67416d2becd4aea2862a565fbffc0dd7ec66fcc9465c07adf3c4be36147. It supersedes the former transparent chariot cutout below.
+
+## Artwork used in the earlier December 15 release
 
 The site owner supplied the two original PNGs listed in TEN-LENSES.md and requested use in the public experience. The WebP studies below were generated for this project. They illustrate the editorial readings. No external art library, copied commentary, devotional recording or manuscript PDF is included. This inventory records provenance and does not constitute independent rights clearance.
 
