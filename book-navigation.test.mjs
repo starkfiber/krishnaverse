@@ -151,7 +151,7 @@ for(const language of [false,true]){
   assert.equal($('#bookPosition').textContent,(i+1)+' / 110')
   assert.equal(ctx.stage.children.findIndex(b=>b['aria-current']==='location'),Math.floor(i/10))
   const [ta,en]=printed[r.ref]
-  const [figure,byline,actions]=$('#story').children
+  const [figure,byline,note,actions]=$('#story').children
   assert.ok(byline.textContent.includes('IK · Infinite Krishna'))
   const [panel,caption,adaptation]=figure.children
   assert.equal(panel.alt,ta)
@@ -167,13 +167,22 @@ for(const language of [false,true]){
   assert.equal(readerEntry(new URL(gita.href,'http://127.0.0.1').hash,false).ref,r.bg)
   assert.equal(ctx.readerHref(r.ref,true),'/krishnaverse/ilangkural#book/'+r.ref+'/'+lang)
   pair.onclick()
-  const [, , ,sanskrit,translation,link]=ctx.box.children
+  const [, ,pairedNote, ,sanskrit,translation,link,tools]=ctx.box.children
   assert.equal(sanskrit.lang,'sa')
   assert.equal(sanskrit.textContent,edition.get(r.bg).sa)
   assert.equal(translation.lang,'en')
   assert.equal(translation.textContent,edition.get(r.bg).en)
   assert.equal(link.href,gita.href)
-  assert.ok(ctx.box.children.some(n=>n.textContent===r.question))
+  assert.equal(note.lang,lang)
+  const copy=note.children[1].textContent
+  assert.equal(pairedNote.children[1].textContent,copy)
+  assert.ok(copy.length>50 && !/[\0�]/u.test(copy))
+  assert.ok(bookMatches(copy).includes(r))
+  assert.ok(!ctx.box.children.some(n=>n.textContent===r.question))
+  assert.equal(tools.children.length,2)
+  assert.equal(actions.children[2].textContent,tools.children[1].textContent)
+  const file=ctx.bookText(r)
+  assert.ok(file.includes(copy)&&file.includes(ta)&&file.includes(gita.href)&&file.includes('IK · Infinite Krishna'))
   assert.equal(bookEnglish(r.ref),r.ref==='8.7'?'In a blink he dives deep, and becomes a child of the shore.':en)
   assert.equal(bookMatches(r.ref.replace('.',':'))[0],r)
   assert.ok(bookMatches(ta.normalize('NFD')).includes(r))

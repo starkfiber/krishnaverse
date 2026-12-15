@@ -598,3 +598,30 @@ header button.logo:hover,.garden .top button.logo:hover{color:var(--gold)}
 @media(max-height:490px) and (max-width:680px) and (orientation:landscape){
  .bookOne header button.logo span{display:none}
 }
+/* Reserve an independent scroll area for the book below the Lotus. */
+.bookOne #pane article{min-height:0;height:100%;align-self:start;overflow:auto;scroll-padding-block:12px}
+.bookOne #pane,.bookOne main:not([hidden]){min-width:0;min-height:0}
+.bookOne .authorNote{margin-block:20px 10px;max-width:65ch}
+.bookOne .authorNote h3{font:600 12px/1.55 system-ui;text-transform:uppercase;letter-spacing:.15em;color:var(--gold);margin:0 0 8px}
+.bookOne .authorNote h3:lang(ta){font-size:16px;letter-spacing:normal}
+.bookOne :is(#story,#content) .authorNote p{margin:0;font:clamp(18px,1.34vw,22px)/1.56 Georgia,serif;text-wrap:pretty;color:#f8e8e4}
+.bookOne :is(#story,#content) .authorNote p:lang(ta){font:clamp(16px,1.12vw,19px)/1.85 system-ui}
+.bookOne .pairActions{flex-wrap:wrap;gap:6px 14px}
+.bookOne #story .pairActions button:last-child,.bookOne #content .pairActions button{background:transparent;color:var(--gold);border:1px solid var(--line);padding:6px 12px;width:auto;min-height:44px;border-radius:24px;margin:0}
+.bookOne .folio .authorNote{padding-bottom:20px;border-bottom:1px solid var(--line)}
+@media(min-width:681px) and (max-width:950px){
+ .bookOne header{gap:4px}
+ .bookOne #bookShelf button,.bookOne header #explore{padding-inline:6px;font-size:13px}
+ .bookOne #sky{min-width:0}
+}
+@media(max-width:950px) and (min-height:491px){
+ .bookOne:not(.readingOnly) main:not([hidden]){grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .bookOne #sky{height:auto;align-self:start}
+ .bookOne #pane article{padding-top:6px}
+ .bookOne #sky #stage{height:clamp(108px,20dvh,230px)}
+}
+@media(max-width:540px){
+ .bookOne #story .pairActions{gap:6px 10px}
+ .bookOne #story .pairActions button,.bookOne #story .pairActions a{font-size:14px;padding-inline:8px}
+ .bookOne #story .pairActions button:lang(ta){font-size:12px}
+}
