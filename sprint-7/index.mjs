@@ -185,7 +185,7 @@ export async function openStory(){
     const choice=qualityTier(slow,stage.metrics().quality)
     slow=sample=0
     if(choice==='reduce')stage.levelDown()
-    if(choice==='still'){changeStyle(true);return}
+    if(choice==='still')stage.levelDown()
    }
   }
   draw()
@@ -213,8 +213,15 @@ export async function openStory(){
   if(!alive||!route(location.hash))return
   history.replaceState(null,'','#darshan/'+caption().id+'/'+(k?'ta':'en'))
  }
- function jump(to){
-  pause();at=clamp(to,0,duration);controls();draw();address()
+ function soften(to){
+  if(!stage||quiet||reduced.matches||Math.abs(at-to)<.65)return
+  stage.dissolve()
+  $('words').animate?.([{opacity:0},{opacity:1}],{duration:700,easing:'ease-in-out'})
+ }
+ function jump(to,blend=true){
+  pause()
+  if(blend)soften(to)
+  at=clamp(to,0,duration);controls();draw();address()
  }
  function move(dir){
   const next=beatAt(at)+dir
@@ -312,6 +319,7 @@ export async function openStory(){
   const page=route(location.hash)
   if(!page){dispose();location.reload();return}
   dialog.close();if(page.lang)k=Number(page.lang==='ta')
+  soften(beats[page.index].start)
   at=beats[page.index].start;pause();translate();draw()
   if(page.view==='journey')chapters()
  }
@@ -369,7 +377,7 @@ export async function openStory(){
    if(loaded&&openedAt===null)openedAt=now
    const blend=loaded?Math.min(clamp((smooth-.39)/.56,0,1),clamp((now-openedAt)/1100,0,1)):0
    cover.style.opacity=blend*blend*(3-2*blend)
-   if(f<1||(loaded&&blend<1)){requestAnimationFrame(travel);return}
+   if(f<1||(!loaded&&now-start<5200)||(loaded&&blend<1)){requestAnimationFrame(travel);return}
    window.removeEventListener('keydown',cancel,true)
    // Keep a decoded frame above the router until the flight renderer has drawn.
    if(loaded){
@@ -383,7 +391,7 @@ export async function openStory(){
   requestAnimationFrame(travel)
  })
  on($('play'),'click',()=>playing?pause():play())
- on(seek,'input',()=>jump(+seek.value))
+ on(seek,'input',()=>jump(+seek.value,false))
  on($('previous'),'click',()=>move(-1))
  on($('next'),'click',()=>move(1))
  on($('skip'),'click',()=>{jump(65);$('play').focus()})

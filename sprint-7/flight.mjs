@@ -346,6 +346,7 @@ export function flyStage(host,route,seed,lost){
  space.name='Between readings';scene.add(space)
  farSky(space,shared)
  const converge=oneLight(space,shared,route)
+ const ashes=passingStar(space,shared,route)
  const times=threeTimes(space,shared)
  const field=transit(rnd,shared)
  space.add(field)
@@ -364,7 +365,7 @@ export function flyStage(host,route,seed,lost){
  }
  resize()
  function draw(u,seconds,view,energy,phase=0,expansive=false,pilot=null,reading=null,readingLight=1){
-  const fade=pilot?.fade??Number(!!pilot||expansive)
+  const fade=pilot?.fade??(pilot||expansive?1:1-smooth(readingLight))
   const j=Math.round(u),portrait=cam.aspect<1.04
   const at=route.position(u)
   const distance=Math.abs(u-j)
@@ -403,11 +404,12 @@ export function flyStage(host,route,seed,lost){
   hero.root.visible=visibility>.001
   if(hero.root.visible)hero.update(j,seconds,limit((view.zoom-.74)/1.1),visibility,cam,view)
   space.visible=exposure>.0001&&!(hero.ready&&visibility>=.999)
-  const focus=times.show(u,space.visible?exposure*fade:0,pilot)
+  const focus=times.show(u,u>8.55?fade:space.visible?exposure*fade:0,pilot)
   if(space.visible){
    // Do not interrupt a landed illustration. Time on this path is reversible.
    const reveal=exposure*fade
    converge(u,reveal)
+   ashes(u,reveal)
    // Keep foreground silhouettes clear of a face even at partial exposure.
    const clearance=reveal*(1-smooth(focus/.38))
    ocean(cam.position.z,clearance);rings(cam.position.z,clearance)
@@ -444,15 +446,16 @@ export function flyStage(host,route,seed,lost){
 // Each encounter occupies an interval along the same reversible camera path.
 // Derive both the reading and the light from distance, including at zero speed.
 export function timeWindows(u){
- const index=u<2.1?0:u<3.67?4:u<5.33?1:u<6.9?3:2
- const offset=(u-[1.33,4.5,7.67,6.1,2.9][index])/[.77,.83,.77,.77,.77][index]
- const a=limit((1-Math.abs(offset))/.83)
- return {index,offset,alpha:a*a*a*(a*(6*a-15)+10)}
+ const n=Math.min(10,Math.max(1,Math.round(u/.9)))
+ const index=[0,6,7,8,4,1,5,3,2,9][n-1]
+ const offset=(u-9*n/10)/.45
+ const a=limit((1-Math.abs(offset))/.76)
+ return {index,offset,alpha:limit(a*a*a*(a*(6*a-15)+10))}
 }
 // A single draw call. The strands follow a contracting double spiral in
 // world space. Their shared origin stays fixed as the viewer flies past.
 function oneLight(parent,shared,route){
- const origin=route.position(5.33)
+ const origin=route.position(6.3)
  const geometry=new T.BufferGeometry(),pts=[]
  for(let arm=0;arm<54;arm++){
   const angle=arm*2.399963
@@ -485,8 +488,48 @@ function oneLight(parent,shared,route){
  threads.frustumCulled=false;threads.renderOrder=-9;threads.name='One light'
  parent.add(threads)
  return (u,light)=>{
-  power.value=light*smooth((.64-Math.abs(u-5.33))/.39)
+  power.value=light*smooth((.55-Math.abs(u-6.3))/.29)
   threads.visible=power.value>.001
+ }
+}
+// A dying star is the visual metaphor for the body's passing. The shell
+// expands on the same distance clock as the caption and retraces on reverse.
+function passingStar(parent,shared,route){
+ const point=route.position(3.6),geometry=new T.BufferGeometry(),samples=[]
+ const rnd=generator(2818)
+ for(let i=0;i<10500;i++){
+  const z=2*rnd()-1,phi=i*2.399963,r=Math.sqrt(1-z*z)
+  const drift=(.58+.42*rnd())*(1+.13*Math.sin(8*phi+5*z))
+  samples.push(drift*r*Math.cos(phi),drift*r*Math.sin(phi),z*drift)
+ }
+ geometry.setAttribute('position',new T.Float32BufferAttribute(samples,3))
+ const phase={value:0},alpha={value:0}
+ const star=new T.Points(geometry,new T.ShaderMaterial({
+  uniforms:{...shared,phase,alpha},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:`uniform float phase,alpha,ratio;
+   varying vec3 tint;
+   void main(){
+    float core=step(.86,length(position));
+    float life=smoothstep(.04,.96,phase);
+    float spread=.34+life*life*3.1;
+    vec3 p=position*mix(spread,.31*(1.-life),core);
+    p.xy+=.12*life*sin(9.*position.yx+3.*life)*length(p);
+    vec4 eye=modelViewMatrix*vec4(p,1.);
+    gl_Position=projectionMatrix*eye;
+    gl_PointSize=clamp(13.*ratio/max(.4,-eye.z),1.,12.);
+    tint=mix(vec3(1.,.43,.093),vec3(.23,.59,1.),smoothstep(.18,.92,life-.24*position.y));
+    tint*=alpha*(.26+life*.4)*(1.-.97*core*life)*smoothstep(.12,1.,-eye.z);
+   }`,
+  fragmentShader:`varying vec3 tint;
+   void main(){vec2 q=gl_PointCoord-.5;gl_FragColor=vec4(tint,exp(-21.*dot(q,q)));}`
+ }))
+ star.frustumCulled=false;star.name='A breath returns';star.renderOrder=-8
+ star.position.set(point.x+.1,point.y+.42,point.z)
+ parent.add(star)
+ return (u,reveal)=>{
+  phase.value=limit((u-3.15)/.9)
+  alpha.value=reveal*smooth((.46-Math.abs(u-3.6))/.23)
+  star.visible=alpha.value>.001
  }
 }
 function threeTimes(parent,shared){
@@ -495,10 +538,11 @@ function threeTimes(parent,shared){
  const ready=Promise.all(['plain','sight'].map(async id=>{
   if(typeof Image==='undefined')return
   const im=new Image()
-  im.src=new URL('./art/'+id+'.webp?v='+(id==='plain'?11:9),import.meta.url).href
+  im.src=new URL('./art/'+id+'.webp?v='+(id==='plain'?12:9),import.meta.url).href
   try{await im.decode()}catch{return}
-  if(closed||id==='plain'&&im.naturalHeight!==3072)return
+  if(closed||id==='plain'&&im.naturalHeight!==4096)return
   const tex=new T.Texture(im)
+  if(id==='plain'){tex.generateMipmaps=false;tex.minFilter=T.LinearFilter}
   tex.needsUpdate=true
   maps.set(id,tex)
  }))
@@ -522,10 +566,11 @@ function threeTimes(parent,shared){
     vec2 p=ndc-vec2(0.,mix(.235,.09,wide))-drift;
     vec2 coord=.5+.5*p*vec2(aspect/gate,1.)/height;
     if(now)coord.x+=.055;
+    if(panel==7.)coord=(coord-.5)*mix(1.18,1.,wide)+.5;
     vec2 edge=min(coord,1.-coord);
     if(min(edge.x,edge.y)<.002)discard;
-    float rightSide=(panel==2.||panel==4.)?1.:0.;
-    vec2 st=now?coord:vec2(.5*(coord.x+rightSide),(coord.y+1.-step(2.5,panel))/3.);
+    float rightSide=(panel==2.||panel==4.||panel==7.)?1.:0.;
+    vec2 st=now?coord:vec2(.5*(coord.x+rightSide),(coord.y+2.-step(2.5,panel)-step(5.5,panel))/4.);
     vec3 color=texture2D(story,st).rgb;
     vec2 sky=coord*vec2(gate,1.);
     float fog=cloud(sky*6.+vec2(.1*seconds,distanceAlong));
@@ -552,9 +597,11 @@ function threeTimes(parent,shared){
  return {ready,caption:()=>caption,show(u,light,pilot){
   const {index,offset,alpha}=timeWindows(u)
   const map=maps.get(index===1?'sight':'plain')
-  const a=map?alpha*light:0
-  const centre=light*smooth((.43-Math.abs(u-5.33))/.21)
-  caption=centre>.01?{index:5,opacity:centre}:a>.001?{index,opacity:smooth((a-.08)/.54)}:null
+  const radiant=index===5||index===8||index===9
+  const centre=radiant?alpha*light:0
+  const a=!radiant&&map?alpha*light:0
+  const opacity=smooth((Math.max(centre,a)-.035)/.48)
+  caption=opacity>.001?{index,opacity}:null
   scene.visible=a>.001
   if(!scene.visible)return centre
   uniforms.story.value=map

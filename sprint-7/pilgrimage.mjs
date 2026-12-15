@@ -49,7 +49,7 @@ export function start(){
  let prepared=false,quiet=low.matches,active=!quiet,auto=!quiet,stage,frameId=0,last=0,elapsed=0,alive=true,request=0
  const seed=crypto.getRandomValues(new Uint32Array(1))[0],walk=journey(seed)
  const craft=pilot(),pressed=new Set()
- let flying=false,readingLight=1,flightLight=0
+ let flying=false,readingLight=1,flightLight=0,rest=0,arriving=false
  const pilotView=()=>flying||flightLight>0?craft.state:null
  let expansive=false,roam=false,orbit=0,dir=1
  let progress=at,from=at,transit=0,hold=0,version=0,lastPhoto=-1,manual=false,level=0
@@ -71,7 +71,7 @@ export function start(){
    <div id="engine"><button id="reverse">−</button><button id="thrust"></button><button id="ahead">+</button></div>
    <div id="instructions"></div>
   </div>
-  <div id="witness" role="status" aria-atomic="true"><b></b><span></span></div>
+  <div id="witness" role="status" aria-atomic="true"><b><button id="moment" style="color:inherit;font:inherit;letter-spacing:inherit;min-height:38px;background:none;border:0;text-shadow:inherit;text-transform:inherit"></button></b><span></span></div>
   <div id="tip" role="status"></div>
   <section id="deck">
    <div id="caption" aria-live="polite" aria-atomic="true">
@@ -206,10 +206,13 @@ export function start(){
    if(flying){
     const axis=(a,b)=>Number(pressed.has(a))-Number(pressed.has(b))
     const stick={x:axis('d','a'),y:axis('s','w')}
+    const cruising=craft.state.throttle!==0
     progress=craft.step(dt,progress,stick,cam.view)
+    if(cruising&&!craft.state.throttle)arriving=true
     if(at!==Math.round(progress)){at=Math.round(progress);translate();save()}
-    if((progress===0||progress===9)&&!craft.state.v&&!craft.state.throttle){
-     go(Math.round(progress));auto=false
+    if(arriving&&(progress===0||progress===9)&&!craft.state.v&&!craft.state.throttle){
+     rest+=dt
+     if(rest>4.6){go(Math.round(progress));auto=false}
     }
     paint();gauges()
    }else if(roam){
@@ -244,11 +247,11 @@ export function start(){
   flightLight=active?limit(flightLight+(flying?dt:-dt)/1.18):flightLight
   craft.state.fade=flightLight**2*(3-2*flightLight)
   if(active&&!flying)craft.state.v*=Math.exp(-6*dt)
-  if(expansive)readingLight=0
+  if(expansive&&!flying&&active)readingLight=Math.max(0,readingLight-dt/.82)
   else if(flightLight>0)readingLight=1
   else if(low.matches)readingLight=1
   else if(active)readingLight=Math.min(1,readingLight+dt/.72)
-  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive,pilotView(),visibleReading(),readingLight);witness()}catch{fallback();return}
+  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive&&readingLight===0,pilotView(),visibleReading(),readingLight);witness()}catch{fallback();return}
   if(!stage)return
   uncover()
   $('plate').style.visibility=progress>=.61&&progress<=8.39?'hidden':'visible'
@@ -286,7 +289,12 @@ export function start(){
   $('close').focus();dialog.scrollTop=0
  }
  function choose(n){dialog.close();if(!quiet&&!low.matches&&resumeAfterReading)active=true;go(n)}
- function menu(){
+ function menu(single){
+  if(typeof single==='number'){
+   open(moments[single][0][k])
+   reflections($('body'),single)
+   return
+  }
   open(tr('Ten ways of seeing','பத்துப் பார்வைகள்'))
   const piece=$('body')
   const intro=document.createElement('p')
@@ -301,11 +309,22 @@ export function start(){
   const heading=document.createElement('h3')
   heading.textContent=tr('Within the vision','திருக்காட்சியின் ஆழத்தில்')
   piece.append(heading)
+  reflections(piece)
+ }
+ function reflections(piece,single){
   for(const [id,ref,en,ta] of [
+   [0,'4.7','Vasudeva steps into the river with a newborn. When dharma falters, Krishna says, he comes among us. Here the one who shelters the world is carried in a father’s arms.','குழந்தையுடன் ஆற்றில் இறங்குகிறார் வசுதேவர். தர்மம் தளரும்போது தாம் தோன்றுவதாகக் கண்ணன் சொல்கிறார். உலகைக் காப்பவரை இங்கே ஒரு தந்தை சுமந்து செல்கிறார்.'],
+   [6,'16.21','A harsh word can travel through a family for years. Krishna names desire, anger and greed as three gates to ruin. Which one can you close before you speak?','ஒரு கொடுஞ்சொல் குடும்பத்தில் பல ஆண்டுகள் எதிரொலிக்கலாம். ஆசை, கோபம், பேராசை ஆகிய மூன்றும் அழிவின் வாயில்கள் என்கிறார் கண்ணன். பேசும் முன் எந்த வாயிலை உன்னால் மூட முடியும்?'],
+   [7,'16.2','He sets down the argument long enough to see her thirst. A cup of water is a beginning. If his words have hurt her, what will he say when she has finished drinking?','வாதத்தை நிறுத்தியதும் அவளுடைய தாகம் அவனுக்குத் தெரிகிறது. தண்ணீர் தருவது ஒரு தொடக்கம். தன் சொற்கள் அவளைக் காயப்படுத்தியிருந்தால், அவள் குடித்து முடித்ததும் அவன் என்ன சொல்வான்?'],
+   [8,'2.20','The light of a star scatters. Krishna speaks of what does not perish when the body dies. Sit beside someone who grieves. There is time enough for words.','விண்மீனின் ஒளி சிதறுகிறது. உடல் அழிந்தாலும் அழியாத ஆத்மாவைப் பற்றிக் கண்ணன் பேசுகிறார். துயரத்தில் இருப்பவரின் அருகில் அமர்ந்து பார். பேசுவதற்கு நேரம் இருக்கிறது.'],
    [4,'11.15','Arjuna recognises the gods he knows. What astonishes him is where he sees them. Even Brahmā on his lotus is here, within Krishna.','அர்ஜுனனுக்குத் தெரிந்த தேவர்கள்தான். அவர்களைக் காணும் இடமே வியப்பு. தாமரையில் அமர்ந்த பிரம்மனும் கண்ணனின் திருமேனிக்குள் இருக்கிறார்.'],
+   [1,'11.13','Arjuna sees the many gathered into one. Even the person he struggles to love has a place in that vision.','பலவும் ஒன்றாகத் திரண்டிருப்பதை அர்ஜுனன் காண்கிறான். அவன் நேசிக்கத் தவிக்கும் ஒருவருக்கும் அந்தக் காட்சியில் இடமுண்டு.'],
    [5,'10.42','Think of all the light in all the worlds. Krishna tells Arjuna that a single part of him sustains this whole universe. What could a pair of eyes ever take in?','எல்லா உலகங்களின் ஒளியையும் நினைத்துப் பார். தம் ஓர் அம்சத்தால் இந்தப் பிரபஞ்சம் முழுவதையும் தாங்குவதாகக் கண்ணன் சொல்கிறார். இரு கண்களால் எவ்வளவு காண முடியும்?'],
-   [3,'10.20','The vision comes close enough to hear a heartbeat. When someone you find difficult speaks today, listen for a moment longer. Krishna is there too.','இதயத்துடிப்பு கேட்கும் அளவுக்குக் காட்சி நெருங்குகிறது. இன்று உனக்குப் பிடிக்காதவர் பேசும்போது இன்னும் ஒரு கணம் கேட்டுப் பார். அங்கும் கண்ணன் இருக்கிறார்.']
+   [3,'10.20','The vision comes close enough to hear a heartbeat. When someone you find difficult speaks today, listen for a moment longer. Krishna is there too.','இதயத்துடிப்பு கேட்கும் அளவுக்குக் காட்சி நெருங்குகிறது. இன்று உனக்குப் பிடிக்காதவர் பேசும்போது இன்னும் ஒரு கணம் கேட்டுப் பார். அங்கும் கண்ணன் இருக்கிறார்.'],
+   [2,'7.26','A child you may never meet sits beneath your tree. Krishna knows past, present and future. What can you plant today?','நீ சந்திக்காமலே போகக்கூடிய குழந்தை உன் மரத்தின் கீழே அமர்கிறது. கடந்த காலம், நிகழ்காலம், எதிர்காலம் அனைத்தையும் கண்ணன் அறிவார். இன்று நீ எதை நடலாம்?'],
+   [9,'18.66','After the words, after the work of repair, you may still be afraid. Bring even that fear to Krishna. What would you like to say to him in your own words?','மன்னிப்புக் கேட்டுத் தவறைத் திருத்திய பின்னும் பயமிருக்கலாம். அந்தப் பயத்தையும் கண்ணனிடம் கொண்டு செல். உன் சொந்த வார்த்தைகளில் அவரிடம் என்ன சொல்ல விரும்புகிறாய்?']
   ]){
+   if(single!==undefined&&id!==single)continue
    const text=document.createElement('p'),a=document.createElement('a')
    text.textContent=tr(en,ta);a.textContent=moments[id][0][k]+' ↗'
    a.href='/krishnaverse#gita/'+ref+'/'+(k?'ta':'en');piece.append(a,text)
@@ -339,26 +358,37 @@ export function start(){
   }catch{if(v===version&&$('edition'))$('edition').textContent=tr('Open the reader to see the verse.','செய்யுளைக் காண கீதையைத் திறக்கவும்.')}
  }
  const moments=[
-  [['Past','கடந்த காலம்'],['Across the Yamunā, a father carries Krishna.','கண்ணனைத் தலையில் சுமந்து யமுனையைக் கடக்கிறார் வசுதேவர்.']],
-  [['Present','நிகழ்காலம்'],['Arjuna sees all worlds gathered in Krishna.','கண்ணனின் திருவுருவில் எல்லா உலகங்களையும் காண்கிறான் அர்ஜுனன்.']],
-  [['Future','எதிர்காலம்'],['In the shade of a tree you planted, a child hears the Gītā.','நீ நட்ட மரத்தின் நிழலில் ஒரு குழந்தை கீதையைக் கேட்கிறது.']],
+  [['Birth · Gītā 4.7','பிறப்பு · கீதை 4.7'],['Across the Yamunā, a father carries Krishna.','கண்ணனைத் தலையில் சுமந்து யமுனையைக் கடக்கிறார் வசுதேவர்.']],
+  [['Present · Gītā 11.13','நிகழ்காலம் · கீதை 11.13'],['Arjuna sees all worlds gathered in Krishna.','கண்ணனின் திருவுருவில் எல்லா உலகங்களையும் காண்கிறான் அர்ஜுனன்.']],
+  [['Future · Gītā 7.26','எதிர்காலம் · கீதை 7.26'],['In the shade of a tree you planted, a child hears the Gītā.','நீ நட்ட மரத்தின் நிழலில் ஒரு குழந்தை கீதையைக் கேட்கிறது.']],
   [['Ātman · Gītā 10.20','ஆத்மா · கீதை 10.20'],['Krishna dwells in the heart of every being.','ஒவ்வோர் உயிரின் உள்ளத்திலும் கண்ணன் உறைகிறார்.']],
   [['Devas · Gītā 11.15','தேவர்கள் · கீதை 11.15'],['Arjuna sees the gods together, and Brahmā seated on a lotus.','தேவர்களையும் தாமரையில் அமர்ந்த பிரம்மனையும் ஒன்றாகக் காண்கிறான் அர்ஜுனன்.']],
-  [['One light · Gītā 10.42','ஒரே ஒளி · கீதை 10.42'],['Imagine countless universes meeting in one point of light.','எண்ணற்ற அண்டங்கள் ஓர் ஒளிப்புள்ளியில் கூடுவதைக் கற்பனை செய்.']]
+  [['One light · Gītā 10.42','ஒரே ஒளி · கீதை 10.42'],['Imagine countless universes meeting in one point of light.','எண்ணற்ற அண்டங்கள் ஓர் ஒளிப்புள்ளியில் கூடுவதைக் கற்பனை செய்.']],
+  [['Anger · Gītā 16.21','சினம் · கீதை 16.21'],['His fist closes. A cruel word waits on his tongue.','கை இறுகுகிறது. ஒரு கொடுஞ்சொல் நாவின் நுனியில் நிற்கிறது.']],
+  [['Compassion · Gītā 16.2','கருணை · கீதை 16.2'],['The same hand opens. He brings her water.','அதே கை திறக்கிறது. அவளுக்குத் தண்ணீர் தருகிறான்.']],
+  [['Death · Gītā 2.20','இறப்பு · கீதை 2.20'],['A last breath leaves the body. The Self does not die.','கடைசி மூச்சு உடலை விட்டுப் பிரிகிறது. ஆத்மா அழிவதில்லை.']],
+  [['Surrender · Gītā 18.66','சரணாகதி · கீதை 18.66'],['Krishna, I come to you with all I still carry.','கண்ணா, என் சுமைகளோடு உன்னிடம் சரணடைகிறேன்.']]
  ]
  const witnessBox=$('witness')
  let prior=''
+ const moment=$('moment')
+ moment.onclick=()=>{const cue=stage?.caption();if(flying&&cue)menu(cue.index)}
  function witness(){
   const cue=flying&&stage?stage.caption():null
   const key=cue?cue.index+'-'+k:''
   if(key!==prior){
    prior=key
    const row=moments[cue?.index]
-   witnessBox.firstChild.textContent=row?row[0][k]:''
+   moment.textContent=row?row[0][k]+' ↗':''
    witnessBox.lastChild.textContent=row?row[1][k]:''
   }
-  $('instructions').style.opacity=limit(1-Math.min(progress,9-progress)*1.45)
-  witnessBox.style.opacity=cue?cue.opacity:0
+  $('instructions').style.opacity=limit(1-progress*1.8)
+  const enabled=!!cue&&cue.opacity>.35&&rest<4.15
+  if(moment.disabled===enabled){
+   moment.disabled=!enabled
+   moment.style.pointerEvents=enabled?'auto':'none'
+  }
+  witnessBox.style.opacity=cue?cue.opacity*(cue.index===9?limit((4.6-rest)/1.1):1):0
  }
  function gauges(){
   const d=craft.state.throttle
@@ -367,7 +397,7 @@ export function start(){
   text('thrust',d?((d>0?'▲ ':'▼ ')+Math.abs(d*100).toFixed(0)+'% · '+tr('Brake','நிறுத்து')):tr('Glide','நகர்க'))
  }
  function power(n){
-  craft.state.throttle=limit(n,-1,1)
+  rest=0;arriving=false;craft.state.throttle=limit(n,-1,1)
   if(!active){active=true;updateButtons();schedule()}
   gauges()
  }
@@ -388,12 +418,12 @@ export function start(){
   if(expansive)flightLight=1
   flying=active=manual=expansive=true;auto=roam=false;craft.reset();cam.reset()
   helmLabels()
-  power(progress>8.7?-.34:.34);updateButtons();schedule();$('thrust').focus({preventScroll:true})
+  power(progress>8.7?-.22:.22);updateButtons();schedule();$('thrust').focus({preventScroll:true})
  }
  $('land').onclick=land
- $('reverse').onclick=()=>power(craft.state.throttle-.25)
- $('ahead').onclick=()=>power(craft.state.throttle+.25)
- let cruise=.34
+ $('reverse').onclick=()=>power(craft.state.throttle-.22)
+ $('ahead').onclick=()=>power(craft.state.throttle+.22)
+ let cruise=.22
  $('thrust').onclick=()=>{
   if(craft.state.throttle){cruise=craft.state.throttle;power(0)}
   else power(progress>=8.99?-Math.abs(cruise):progress<=.01?Math.abs(cruise):cruise)
@@ -440,13 +470,21 @@ export function start(){
  $('right').onclick=()=>go(at+1);$('left').onclick=()=>go(at-1)
  // In the open sky a resting finger can leave the camera between two lenses.
  $('travel').oninput=e=>{
-  if(flying)power(0)
+  if(flying){
+   // A seek is not a command to resume. Keep the chosen cruise for Play.
+   if(active)power(0)
+   craft.state.v=0;rest=0;arriving=false
+  }
   roam=false;auto=false;manual=true;progress=+e.target.value/1000
   if(at!==Math.round(progress)){at=Math.round(progress);translate()}else paint()
   updateButtons();schedule()
  }
  $('travel').onchange=()=>{
   if(flying){save();return}
+  if(!active&&!quiet&&!low.matches){
+   progress=from=at;manual=false;transit=hold=0
+   translate();save();schedule();return
+  }
   if(expansive&&!quiet&&!low.matches&&Math.abs(progress-at)>.09){
    manual=true;save();schedule()
   }else go(at)
@@ -487,7 +525,7 @@ export function start(){
   if(!alive||!stage)return
   stage.resize()
   if(!prepared||document.hidden)return
-  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive,pilotView(),visibleReading(),readingLight)}
+  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive&&readingLight===0,pilotView(),visibleReading(),readingLight)}
   catch{fallback()}
  }).observe($('gl'))
  translate();load()

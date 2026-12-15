@@ -76,9 +76,9 @@ function mesh(parent,geometry,mat){
 export async function create(container,onLoss){
  const images=await Promise.all(art.map(async url=>{const im=new Image();im.src=url;await im.decode();return im}))
  const alternate=new Image()
- alternate.src=new URL('./art/plain.webp?v=11',import.meta.url).href
- try{await alternate.decode();if(alternate.naturalHeight===3072)images.push(alternate)}catch{/* use the open expressions */}
- const textures=images.map(im=>{const tex=new T.Texture(im);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;return tex})
+ alternate.src=new URL('./art/plain.webp?v=12',import.meta.url).href
+ try{await alternate.decode();if(alternate.naturalHeight===4096)images.push(alternate)}catch{/* use the open expressions */}
+ const textures=images.map(im=>{const tex=new T.Texture(im);tex.colorSpace=T.SRGBColorSpace;if(im===alternate){tex.generateMipmaps=false;tex.minFilter=T.LinearFilter}tex.needsUpdate=true;return tex})
  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power',alpha:false})
  const canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(36,1,.1,80)
  const resources=new AbortController(),t={value:0},u={t,offset:{value:new T.Vector2()},lens:{value:1},aspect:{value:1.5},vision:{value:0},shadow:{value:0},home:{value:0}}
@@ -114,7 +114,10 @@ export async function create(container,onLoss){
   at=seconds
   const {vision,shadow,home}=phase(seconds)
   u.vision.value=vision;u.home.value=home;u.shadow.value=shadow;t.value=seconds
-  place.frame(seconds,camera,pan,tilt,zoom,u.departure.value)
+  // Let the reply settle before its addressable chapter boundary.
+  const ramp=v=>{const x=clamp(v,0,1);return x*x*(3-2*x)}
+  const portraitTime=seconds+.74*ramp((seconds-7.4)/1.6)*ramp((11.4-seconds)/2.4)
+  place.frame(portraitTime,camera,pan,tilt,zoom,u.departure.value)
   bg.visible=seconds>=14.8||u.departure.value>0
   motes.visible=seconds<23&&quality>.7&&u.departure.value<.55
   u.offset.value.set(pan*.18,tilt*.21)
@@ -123,7 +126,29 @@ export async function create(container,onLoss){
   if(failed)throw Error('Shader unavailable')
  }
  const ro=new ResizeObserver(()=>{try{resize()}catch{onLoss()}})
+ // Blend manual cuts from the actual framebuffer. Reuse the composite
+ // during rapid navigation and release it as soon as the new shot settles.
+ let hold
+ function dissolve(){
+  if(!canvas.animate||!width||!height||disposed)return
+  render(at)
+  const still=document.createElement('canvas')
+  still.width=canvas.width;still.height=canvas.height
+  const ctx=still.getContext('2d')
+  if(!ctx)return
+  ctx.drawImage(canvas,0,0)
+  if(hold){
+   ctx.globalAlpha=Number(getComputedStyle(hold).opacity)
+   ctx.drawImage(hold,0,0,still.width,still.height)
+   hold.remove()
+  }
+  hold=still;still.style.pointerEvents='none';still.setAttribute('aria-hidden','true')
+  container.append(still)
+  const mix=still.animate([{opacity:1},{opacity:0}],{duration:710,easing:'ease-in-out',fill:'forwards'})
+  mix.onfinish=()=>{still.remove();if(hold===still)hold=null}
+ }
  function dispose(){
+  hold?.remove();hold=null
   if(disposed)return
   disposed=true;resources.abort();ro.disconnect()
   const owned=new Set(textures)
@@ -132,8 +157,8 @@ export async function create(container,onLoss){
   renderer.dispose();renderer.forceContextLoss();canvas.remove()
  }
  function levelDown(){
-  if(quality<=.7)return
-  quality=.69;resize()
+  if(quality<=.54)return
+  quality=quality>.7?.69:.54;resize()
  }
  function adjust(x,y,z,redraw=true){
   pan=clamp(x,-.58,.58);tilt=clamp(y,-.24,.24);zoom=clamp(z,1,1.22)
@@ -154,5 +179,5 @@ export async function create(container,onLoss){
   container.append(canvas);ro.observe(container);resize()
  }
  function depart(amount){u.departure.value=clamp(amount,0,1);render(at)}
- return {mount,render,depart,adjust,dispose,metrics,levelDown,loss:()=>renderer.forceContextLoss()}
+ return {mount,render,dissolve,depart,adjust,dispose,metrics,levelDown,loss:()=>renderer.forceContextLoss()}
 }

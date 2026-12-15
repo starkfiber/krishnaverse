@@ -39,7 +39,7 @@ const vertexShader=`
  varying vec2 v;
  void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}
 `
-const fragmentShader=`
+const portraitGLSL=`
  varying vec2 v;
  uniform sampler2D frame,adjacent,gesture;
  uniform vec4 other;
@@ -58,10 +58,12 @@ const fragmentShader=`
   float eyes=max(region(p,left,vec2(59.,41.),slope),region(p,right,vec2(62.,41.),slope));
   float brows=region(p,(left+right)*.5-vec2(0.,36.),vec2(150.,56.),slope);
   float lips=region(p,ask?vec2(831.,245.):vec2(702.,829.),vec2(91.,58.),slope);
-  vec3 reaction=texture2D(gesture,vec2(uv.x,(2.+uv.y)/3.)).rgb;
+  vec3 reaction=texture2D(gesture,vec2(uv.x,(3.+uv.y)/4.)).rgb;
   float a=max(eyes*expression.x,max(brows*(1.-eyes)*expression.y,lips*expression.z));
   return mix(base,reaction,a);
  }
+`
+const fragmentShader=portraitGLSL+`
  uniform vec4 crop;
  uniform vec2 sun;
  uniform float strength,time,aspect;
@@ -99,6 +101,8 @@ export function countryside(T,scene,dawn,portraits,alternate){
  screen.name='Kurukṣetra · the question and the answer'
  screen.frustumCulled=false;screen.renderOrder=-9;scene.add(screen)
  const shawl=silk(T,scene,u,portraits)
+ const animate=actors(T,scene,u,dawn,portraits)
+ const breathe=seatedFigures(T,scene,u,dawn)
  function frame(t,cam,x,y,zoom,depart=0){
   screen.visible=t<27&&depart<1
   const f=shot(t,cam.aspect,x,y,zoom,depart)
@@ -109,6 +113,8 @@ export function countryside(T,scene,dawn,portraits,alternate){
   u.blend.value=blend
   u.expression.value.set(lids,brow,mouth).multiplyScalar(alternate&&f.id?1:0)
   shawl(t,f.id,depart)
+  animate(t,f.id,x,y,depart,blend)
+  breathe(t,f.id,x,depart,blend)
   function source(s){
    const [sx,sy]=s.id===0?[.557,.587]:s.id===1?[.375,.789]:[.68,.25]
    return new T.Vector2(.5+(sx-s.cx)/s.w,.5+(sy-s.cy)/s.h)
@@ -224,5 +230,244 @@ function silk(T,scene,screen,portraits){
   }
   weave.needsUpdate=points.needsUpdate=true
   grid.computeVertexNormals()
+ }
+}
+
+// Portrait rigs in the camera coordinates of each shot. Sections run around
+// the entire skull, with denser loops over the eyes, lips and chin. The film
+// only visits the front arc for which we have matching material.
+export function headForm(T,who,wide=false){
+ const asks=who===1
+ // y, centre, half width, front-to-back radius, sagittal offset
+ const sections=asks?[
+  [-145,975,3,6,0],[-60,967,162,153,0],[30,946,190,180,2],
+  [97,939,183,175,5],[152,930,175,169,6],[210,916,158,154,7],
+  [275,898,141,138,4],[316,892,118,120,0],[346,875,75,87,-1],[357,864,2,3,0]
+ ]:[
+  [450,701,5,4,0],[514,692,149,151,0],[590,678,205,183,1],
+  [672,662,201,192,7],[732,652,184,173,13],[803,642,164,147,10],
+  [861,639,138,129,3],[900,653,90,95,0],[928,663,49,55,0],[937,669,3,3,0]
+ ]
+ const [noseX,noseY]=asks?[834,185]:[754,777]
+ const [lipX,lipY]=asks?[833,246]:[701,829]
+ const eyes=asks?[[819,121],[931,148]]:[[705,666],[821,724]]
+ const [cx,cy]=asks?[922,157]:[675,689]
+ const slope=asks?.24:.47
+ const geo=new T.BufferGeometry(),pos=[],skin=[],faces=[],projected=[],weights=[]
+ const loops=wide?50:112,around=wide?72:162
+ for(let j=0;j<=loops;j++){
+  const f=j/loops*(sections.length-1),i=Math.min(sections.length-2,Math.floor(f))
+  const [row,mid,width,depth,offset]=sections[i].map((v,k)=>{
+   const a=sections[Math.max(i-1,0)][k],b=sections[i+1][k],c=sections[Math.min(i+2,sections.length-1)][k]
+   const t=f-i
+   return v+.5*t*(b-a+t*(2*a-5*v+4*b-c+t*(3*(v-b)+c-a)))
+  })
+  for(let h=0;h<=around;h++){
+   const theta=Math.PI*(2*h/around-1)
+   const x=mid+width*Math.sin(theta),y=row
+   const mask=(a,b,w,k,m=slope)=>Math.exp(-(((x-a)/w)**2+((y-b-m*(x-a))/k)**2))
+   const sockets=(dy,w,k)=>eyes.reduce((s,[a,b])=>s+mask(a,b+dy,w,k),0)
+   const lid=sockets(0,32,14),brow=sockets(-30,44,19)
+   const mouth=mask(lipX,lipY,56,24)
+   const bridge=mask(noseX+(asks?23:17),noseY-42,22,54,asks?-1.26:-1.08)
+   const front=ease(Math.cos(theta)*3)
+   const cheek=sockets(51,57,38)
+   const relief=34*bridge+45*mask(noseX,noseY,30,21)+13*cheek
+     +10*brow-18*sockets(0,43,27)+8*lid+11*mouth+13*mask(lipX,lipY+64,51,38)
+   const z=depth*Math.cos(theta)+offset+front*relief
+   const size=wide?(asks?.363:.34):1
+   const X=wide?(asks?1032:674)+(x-cx)*size:x
+   const Y=wide?(asks?337:248)+(y-cy)*size:y
+   const anchor=wide?(asks?1032:674):cx,level=wide?(asks?337:248):cy
+   pos.push((X-anchor),level-Y,(z-115)*size)
+   projected.push(X/1536,1-Y/1024)
+   skin.push(front*ease((Math.cos(theta)-.1)/.52)*ease(j/loops*6)*ease((1-j/loops)*8))
+   weights.push(lid,brow,mouth,ease((y-lipY+8)/72))
+   if(h&&j){
+    const b=j*(around+1)+h,a=b-around-1
+    faces.push(a-1,b-1,a,b-1,b,a)
+   }
+  }
+ }
+ geo.setIndex(faces)
+ for(const [name,array,n] of [['position',pos,3],['uv',projected,2],['edge',skin,1],['muscle',weights,4]])
+  geo.setAttribute(name,new T.Float32BufferAttribute(array,n))
+ geo.computeVertexNormals()
+ return geo
+}
+
+function actors(T,scene,screen,dawn,portraits){
+ const rigs=[]
+ for(const wide of [true,false])for(const who of [1,2]){
+  const uniforms={
+   ...screen,frame:{value:wide?dawn:portraits},amount:{value:0},motion:{value:new T.Vector3()},
+   size:{value:wide?.34:1},side:{value:who===1?-1:1}
+  }
+  const mat=new T.ShaderMaterial({
+   uniforms,transparent:true,depthWrite:false,depthTest:false,
+   vertexShader:`
+    attribute vec4 muscle;
+    attribute float edge;
+    varying vec2 v;
+    varying float cover;
+    varying vec3 N;
+    uniform vec4 crop;
+    uniform vec3 expression,motion;
+    uniform float size,side;
+    mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+    void main(){
+     vec3 p=position;
+     vec3 n=normal;
+     float jaw=expression.z*muscle.w;
+     p.y+=size*(1.8*expression.y*muscle.y-2.8*jaw-1.1*muscle.x*expression.x);
+     p.z+=size*(1.9*muscle.z*expression.z-1.6*jaw);
+     mat2 nod=turn(motion.x),look=turn(motion.y);
+     p.yz=nod*p.yz;n.yz=nod*n.yz;
+     p.xz=look*p.xz;n.xz=look*n.xz;
+     p.y+=motion.z*size;
+     // The facial plane is registered to the portrait at rest. Project
+     // relative displacement at the depth of each articulated vertex.
+     vec2 delta=(p.xy-position.xy)*edge/(1.-p.z/(1300.*size));
+     vec2 st=uv+delta/vec2(1536.,1024.);
+     vec2 pixel=2.*(st-crop.xy)/crop.zw;
+     float w=1.-p.z/(1300.*size);
+     gl_Position=vec4(pixel*w,-.18*w,w);
+     v=uv;N=n;cover=edge;
+    }`,
+   fragmentShader:portraitGLSL+`
+    varying vec3 N;
+    varying float cover;
+    uniform float amount,side,size,time;
+    uniform vec4 crop;
+    uniform vec2 sun;
+    uniform float strength,aspect;
+    void main(){
+     if(cover<.001)discard;
+     vec3 c=texture2D(frame,v).rgb;
+     if(size>.9&&dot(expression,expression)>0.)c=respond(v,c);
+     vec3 n=normalize(N);
+     vec3 light=normalize(vec3(.79*side,.42+.15*sin(time*.8),.34));
+     vec3 halfDir=normalize(light+vec3(0.,0.,1.));
+     float direct=max(0.,dot(light,n));
+     float rim=pow(1.-clamp(n.z,0.,1.),3.);
+     float spec=pow(max(0.,dot(halfDir,n)),38.);
+     c*=.933+.146*direct;
+     c+=vec3(1.,.68,.36)*(.045*spec+.064*rim*direct);
+     vec2 screen=(v-crop.xy)/crop.zw+.5;
+     vec2 d=(screen-sun)*vec2(aspect,1.);
+     c+=vec3(1.,.57,.21)*strength*(exp(-length(d)*6.)+.17*exp(-abs(d.y)*95.-abs(d.x)*3.));
+     c*=1.-.34*smoothstep(.13,.54,dot(screen-.5,screen-.5));
+     gl_FragColor=vec4(c,cover*amount);
+     #include <colorspace_fragment>
+    }`
+  })
+  const mesh=new T.Mesh(headForm(T,who,wide),mat)
+  mesh.frustumCulled=false;mesh.renderOrder=-7;mesh.visible=false
+  mesh.name=(who===1?'Arjuna':'Krishna')+(wide?' · chariot':' · portrait')
+  scene.add(mesh);rigs.push({who,wide,mesh,uniforms})
+ }
+ return (t,id,x,y,depart,blend)=>{
+  for(const {who,wide,mesh,uniforms:u} of rigs){
+   const alpha=(1-ease(blend*2))*(1-ease(depart*1.55))
+   mesh.visible=(wide?id===0:id===who)&&t<27&&alpha>.001
+   if(!mesh.visible)continue
+   const k=who===1?-1:1
+   const nod=wide?ease((t-1.2)/2.7):u.expression.value.x
+   const breath=Math.sin(t*1.6+who*2)
+   u.amount.value=alpha
+   u.motion.value.set(nod*.051+.018*breath-.08*y,k*(.027*Math.sin(t*.94)+.032*nod)-.135*x,2.5*breath)
+  }
+ }
+}
+
+// Tapered forms for the seated shot. Each section follows the costume seam.
+// Project the fabric at bind pose so ornaments move with the chest and arm.
+function seatedFigures(T,scene,screen,dawn){
+ const parts=[]
+ function part(name,sections,arm=false){
+  const geometry=new T.BufferGeometry(),points=[],st=[],weights=[],indices=[]
+  const seg=60,rows=48
+  for(let j=0;j<=rows;j++){
+   const v=j/rows,f=v*(sections.length-1),i=Math.min(sections.length-2,Math.floor(f))
+   const [mid,along,radius,depth]=sections[i].map((a,k)=>a+(sections[i+1][k]-a)*(f-i))
+   for(let h=0;h<=seg;h++){
+    const a=(h/seg-.5)*2*Math.PI
+    const cross=radius*Math.sin(a),nz=Math.cos(a),z=depth*nz
+    const x=arm?along:mid+cross,y=arm?mid+cross:along
+    const w=ease(nz*1.8)*ease(v*7)*ease((1-v)*7)
+    points.push(x,-y,z);st.push(x/1536,1-y/1024)
+    weights.push(w,v)
+    if(h*j){
+     const b=j*(seg+1)+h,a=b-seg-1
+     if(arm)indices.push(a-1,a,b-1,b-1,a,b)
+     else indices.push(a-1,b-1,a,b-1,b,a)
+    }
+   }
+  }
+  geometry.setIndex(indices)
+  for(const [id,array,size] of [['position',points,3],['uv',st,2],['weight',weights,2]])
+   geometry.setAttribute(id,new T.Float32BufferAttribute(array,size))
+  geometry.computeVertexNormals()
+  const uniforms={...screen,albedo:{value:dawn},pose:{value:new T.Vector3()},opacity:{value:0},arm:{value:Number(arm)}}
+  const material=new T.ShaderMaterial({
+   uniforms,transparent:true,depthTest:false,depthWrite:false,
+   vertexShader:`attribute vec2 weight;
+    uniform vec4 crop;
+    uniform vec3 pose;
+    uniform float arm;
+    varying vec2 st;varying vec3 normalAt;varying float coverage;
+    void main(){
+     float breathing=pose.x,advance=pose.y,view=pose.z;
+     vec3 p=position;
+     if(arm>.5){
+      vec2 hinge=vec2(523.,-491.);
+      float a=.034*advance;
+      p.xy=hinge+mat2(cos(a),sin(a),-sin(a),cos(a))*(p.xy-hinge);
+      p.z+=advance*13.*weight.y;
+      p.y+=1.4*breathing;
+     }else{
+      p.z+=breathing*4.5;
+      p.y+=breathing*3.2*(1.-weight.y);
+      p.x+=breathing*normal.x*1.6;
+     }
+     float z=p.z/1550.;
+     p.x-=view*z*44.;
+     vec2 delta=(p.xy-position.xy)*weight.x/(1.-z);
+     vec2 ndc=2.*(uv+delta/vec2(1536.,1024.)-crop.xy)/crop.zw;
+     st=uv;normalAt=normal;coverage=weight.x;
+     gl_Position=vec4(ndc*(1.-z),-.12,1.-z);
+    }`,
+   fragmentShader:`uniform sampler2D albedo;
+    uniform float opacity,time;
+    uniform vec4 crop;
+    varying vec2 st;varying vec3 normalAt;varying float coverage;
+    void main(){
+     vec3 c=texture2D(albedo,st).rgb;
+     vec3 n=normalize(normalAt);
+     vec3 light=normalize(vec3(.32*cos(time*.81),.42,.9));
+     float glint=pow(max(dot(n,light),0.),32.)*smoothstep(.17,.67,c.r);
+     c+=vec3(1.,.74,.33)*glint*.13;
+     vec2 q=(st-crop.xy)/crop.zw;
+     c*=1.-.34*smoothstep(.13,.54,dot(q,q));
+     gl_FragColor=vec4(c,opacity*coverage);
+     #include <colorspace_fragment>
+    }`
+  })
+  const mesh=new T.Mesh(geometry,material)
+  mesh.name=name;mesh.frustumCulled=false;mesh.renderOrder=arm?-6:-8
+  scene.add(mesh);parts.push(mesh)
+ }
+ part('Krishna · breathing',[[586,288,38,35],[559,323,93,68],[557,376,126,118],[550,435,124,114],[538,518,95,98],[537,573,65,73]])
+ part('Arjuna · breathing',[[1057,414,42,42],[1055,456,99,88],[1066,501,149,129],[1078,574,155,136],[1086,676,103,106],[1094,763,88,91]])
+ part('Krishna · reassurance',[[495,493,17,18],[491,539,41,43],[476,602,34,36],[465,668,32,32],[444,724,40,41],[438,769,16,18],[427,804,4,5]],true)
+ return (t,id,x,depart,blend)=>{
+  const amount=(1-ease(blend*2))*(1-ease(depart*1.6))
+  for(const [i,part] of parts.entries()){
+   part.visible=!id&&t<27&&amount>.001
+   if(!part.visible)continue
+   const u=part.material.uniforms
+   u.opacity.value=amount
+   u.pose.value.set(Math.sin(t*1.6+(i===1?1:2)),ease((t-1)/2.5)-ease((t-15)/3),x)
+  }
  }
 }
