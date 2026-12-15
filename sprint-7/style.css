@@ -10,9 +10,9 @@ button:disabled{opacity:.38;cursor:default}
 svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;fill:none;flex-shrink:0}
 main{position:relative;isolation:isolate;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between}
 #field,#still,#set,#set canvas,#field:after{position:absolute;inset:0;width:100%;height:100%;display:block}
-#field{z-index:-1;touch-action:pan-y pinch-zoom;background:#0a0b10;overflow:hidden;max-width:195vh;margin:auto}
+#field{z-index:-1;touch-action:pan-y pinch-zoom;background:#0a0b10;overflow:hidden;margin:auto}
 #field:after{content:"";background:linear-gradient(180deg,#090910b3,transparent 16%,transparent 53%,#0a0b1011 67%,#0a0b1033 79%,#0a0b10ed 93%,#0a0b10 100%),radial-gradient(ellipse 76% 46% at 0 89%,#0a0b10 24%,#0a0b10b8 58%,transparent 85%),radial-gradient(ellipse 20% 18% at 100% 90%,#0a0b10cb,transparent)}
-#still{object-fit:cover;object-position:54.7% 43%}
+#still{object-fit:cover;object-position:54.7% 29%}
 nav,#controls,.navtools,#buttons,#actions,header,#index,.scene{display:flex;align-items:center}
 nav,#story{padding:0 var(--edge)}
 nav{justify-content:space-between;padding-top:max(14px,env(safe-area-inset-top));font-size:14px;text-shadow:0 1px 6px #1b0e0a}
@@ -66,7 +66,6 @@ html[lang=ta] #line{font-size:17px;line-height:1.75}
 html[lang=ta] #verse{font-size:14px}
 html[lang=ta] :is(.scene,h2,#name){font-size:18px}
 #audit{position:fixed;right:8px;top:18%;color:white;background:#16141a;padding:4px;z-index:5}
-@media(min-aspect-ratio:195/100){#field{mask-image:linear-gradient(90deg,transparent,black 12%,black 88%,transparent)}}
 @media(max-aspect-ratio:11/10),(max-width:670px) and (orientation:portrait){
  :root{--edge:clamp(18px,5vw,48px)}
  main{justify-content:flex-start}
@@ -134,5 +133,3 @@ html[lang=ta] :is(.scene,h2,#name){font-size:18px}
  #track{height:44px;margin-top:0}
  #play{min-height:44px;width:44px!important}
 }
-#medium{position:absolute;top:calc(68px + env(safe-area-inset-top));left:var(--edge);border:1px solid #f7dda466;border-radius:24px;background:#170e09a6;color:#ffe8b9;padding:0 15px;font:14px Georgia,serif;z-index:1}
-@media(max-height:660px){#medium{top:52px;font-size:12px;padding:0 10px}}

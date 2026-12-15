@@ -405,6 +405,15 @@ export function start(){
  document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden&&flying){pause();gauges()}else if(!document.hidden)schedule()})
  window.addEventListener('pagehide',e=>{if(e.persisted){pause();return}alive=false;cam.dispose();stage?.dispose()})
  low.addEventListener('change',()=>{if(low.matches)fallback()})
- new ResizeObserver(()=>{if(quiet)framePlate();stage?.resize();schedule()}).observe($('gl'))
+ // Resizing clears the drawing buffer. Repaint before this frame is
+ // presented, without ticking the clock or adding a second animation loop.
+ new ResizeObserver(()=>{
+  if(quiet)framePlate()
+  if(!alive||!stage)return
+  stage.resize()
+  if(!prepared||document.hidden)return
+  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive,flying?craft.state:null,at,readingLight)}
+  catch{fallback()}
+ }).observe($('gl'))
  translate();load()
 }

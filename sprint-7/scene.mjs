@@ -3,7 +3,7 @@ import {clamp,phase} from './sequence.mjs'
 
 
 import {countryside} from './field.mjs'
-const art=['plain','sight','return','conversation'].map(x=>new URL('./art/'+x+'.webp',import.meta.url).href)
+const art=['dawn','sight','return','conversation'].map(x=>new URL('./art/'+x+'.webp?v=9',import.meta.url).href)
 const cloudVertex=`
 uniform float t,ratio;
 attribute vec3 drift;
@@ -15,8 +15,8 @@ void main(){
  p.y+=drift.y*sin(.53*t+position.x*3.);
  vec4 v=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*v;
- gl_PointSize=clamp(drift.z*ratio*7./-v.z,1.,10.);
- light=.35+.32*sin(t*.94+position.z*15.);
+ gl_PointSize=clamp(drift.z*ratio*4./max(-v.z,.2),1.,12.);
+ light=(.19+.16*sin(t*.94+position.z*15.))*smoothstep(.3,1.5,-v.z);
 }`
 const cloudFragment=`
 varying float light;
@@ -62,7 +62,7 @@ void main(){
  float tide=smoothstep(.03,.55,st.x+st.y*.32-(t-43.)*.1);
  sky=mix(sky,sky*vec3(.28,.44,.7),shadow*(.45+.55*(1.-tide)));
  vec3 c=mix(earth,sky,inside);
- float dawn=smoothstep(6.,18.,t)*(1.-smoothstep(20.,28.,t));
+ float dawn=smoothstep(14.8,18.,t)*(1.-smoothstep(20.,28.,t));
  float glow=bell(r,.087)*dawn+edge*.53;
  c+=vec3(1.,.66,.26)*glow*(rays+.26);
  c*=1.-.23*pow(length(uv0-.5)*1.36,2.);
@@ -102,7 +102,7 @@ export async function create(container,onLoss){
   const aspect=width/height
   camera.aspect=aspect;camera.updateProjectionMatrix()
   u.aspect.value=aspect
-  ratio.value=Math.min(devicePixelRatio,width<760?1.22:1.55,1300/Math.max(width,height))*quality
+  ratio.value=Math.min(devicePixelRatio,width<760?1.75:1.55,1920/Math.max(width,height))*quality
   renderer.setPixelRatio(ratio.value);renderer.setSize(width,height,false)
   render(at)
  }
@@ -112,7 +112,7 @@ export async function create(container,onLoss){
   const {vision,shadow,home}=phase(seconds)
   u.vision.value=vision;u.home.value=home;u.shadow.value=shadow;t.value=seconds
   place.frame(seconds,camera,pan,tilt,zoom,u.departure.value)
-  bg.visible=seconds>=6||u.departure.value>0
+  bg.visible=seconds>=14.8||u.departure.value>0
   motes.visible=seconds<23&&quality>.7&&u.departure.value<.55
   u.offset.value.set(pan*.18,tilt*.21)
   u.lens.value=zoom
@@ -130,7 +130,7 @@ export async function create(container,onLoss){
  }
  function levelDown(){
   if(quality<=.7)return
-  quality=.69;place.lower();resize()
+  quality=.69;resize()
  }
  function adjust(x,y,z,redraw=true){
   pan=clamp(x,-.58,.58);tilt=clamp(y,-.24,.24);zoom=clamp(z,1,1.22)
@@ -151,5 +151,5 @@ export async function create(container,onLoss){
   container.append(canvas);ro.observe(container);resize()
  }
  function depart(amount){u.departure.value=clamp(amount,0,1);render(at)}
- return {sculpt(value){place.sculpt(value);render(at)},mount,render,depart,adjust,dispose,metrics,levelDown,loss:()=>renderer.forceContextLoss()}
+ return {mount,render,depart,adjust,dispose,metrics,levelDown,loss:()=>renderer.forceContextLoss()}
 }

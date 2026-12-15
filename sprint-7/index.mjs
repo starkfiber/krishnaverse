@@ -24,7 +24,7 @@ const make=(type,value,lang)=>{
 }
 const loadStyle=()=>new Promise((resolve,reject)=>{
   const s=document.createElement('link')
-  s.rel='stylesheet';s.href=new URL('./style.css',import.meta.url).href
+  s.rel='stylesheet';s.href=new URL('./style.css?v=9',import.meta.url).href
   s.onload=resolve;s.onerror=reject;document.head.append(s)
 })
 
@@ -40,7 +40,7 @@ export async function openStory(){
  if(!lang)try{lang=localStorage.getItem('kv7.language')}catch{}
  let k=Number(lang==='ta'), quiet=reduced.matches, at=beats[first.index].start, playing=false
  const clock=createClock(frame)
- let sculpture=true,visible=true, alive=true, loading=0, stage=null
+ let visible=true, alive=true, loading=0, stage=null
  let lastBeat=-1, lastSecond=-1, lastStill=-1, dialogVersion=0, failed=false
  let dx=0,dy=0,scale=1, take=0,peak=0,calls=0,frames=0,ready=0,slow=0
  const gaps=[],owner=new AbortController(),$=id=>document.getElementById(id)
@@ -60,7 +60,6 @@ export async function openStory(){
      <button id="chapters">${icon('list')}<span id="chapterName"></span></button>
     </div>
    </nav>
-   <button id="medium" hidden></button>
    <div id="tiltStatus" role="status"></div>
    <section id="story">
     <div id="words" aria-live="polite" aria-atomic="true">
@@ -120,17 +119,10 @@ export async function openStory(){
   $('previous').disabled=at===0
   $('next').disabled=end
  }
- function medium(){
-  $('medium').hidden=!stage||quiet||at>=21
-  $('medium').textContent=sculpture?tr('View painting','ஓவியம்'):tr('View sculpture','சிற்பம்')
- }
- on($('medium'),'click',()=>{
-  sculpture=!sculpture;stage?.sculpt(sculpture);medium()
- })
  function update(force=false){
   const i=beatAt(at),b=beats[i], end=at===duration
   if(force||lastBeat!==i){
-   lastBeat=i;medium()
+   lastBeat=i
    document.querySelector('h1').textContent=b.title[k]
    $('line').textContent=b.line[k]
    field.ariaLabel=b.description[k]
@@ -150,7 +142,7 @@ export async function openStory(){
   }
   const tick=Math.floor(at)
   if(force||lastSecond!==tick){
-   lastSecond=tick;medium()
+   lastSecond=tick
    $('time').textContent=timecode(tick)+' / 1:15'
    seek.value=tick;seek.setAttribute('aria-valuetext',timecode(tick)+' · '+b.title[k])
    $('previous').disabled=at===0;$('next').disabled=end
@@ -245,7 +237,7 @@ export async function openStory(){
    if(token!==loading)return
    const next=await module.create($('set'),noGL)
    if(token!==loading){next.dispose();return}
-   stage=next;stage.mount();stage.sculpt(sculpture);medium();draw()
+   stage=next;stage.mount();draw()
    if(stage){$('tilt').hidden=false;media.hidden=true;ready=Math.round(performance.now());failed=false}
   }catch{if(token===loading)noGL()}
  }

@@ -104,8 +104,8 @@ function lightField(count,rnd,shared,point){
   uniforms:shared,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
   vertexShader:`
    attribute vec3 light;attribute float diameter;
-   uniform float ratio,brightness,seconds;
-   varying vec3 power;
+   uniform float ratio,brightness,seconds,velocity;
+   varying vec3 power; varying vec2 streak;
    void main(){
     vec4 p=modelViewMatrix*vec4(position,1.);
     float d=-p.z;
@@ -113,13 +113,20 @@ function lightField(count,rnd,shared,point){
     float twinkle=.92+.08*sin(.57*seconds+position.x*15.+position.y);
     float width=diameter*ratio*sqrt(14./max(2.,d));
     power=light*brightness*windowed*twinkle*min(1.,width*.44);
-    gl_PointSize=clamp(width,2.,36.);
+    // A short, perspective-dependent shutter trace, fading to pinpoints at rest.
+    float blur=velocity*smoothstep(.05,.75,length(p.xy)/max(d,.2))*(1.-smoothstep(3.,14.,d));
+    streak=p.xy/max(length(p.xy),.0001)*blur;
+    gl_PointSize=clamp(width*(1.+3.5*blur),2.,36.);
     gl_Position=projectionMatrix*p;
    }`,
   fragmentShader:`
-   varying vec3 power;
+   varying vec3 power; varying vec2 streak;
    void main(){
     vec2 q=gl_PointCoord*2.-1.;
+    float stretch=length(streak);
+    vec2 dir=streak/max(stretch,.0001);
+    q.y=-q.y;
+    q+=(q-dir*dot(dir,q))*stretch*3.5;
     float r=dot(q,q);
     float halo=exp(-19.*r)+.115*exp(-4.6*r);
     gl_FragColor=vec4(power,halo);
@@ -227,6 +234,101 @@ function galaxy(parent,params,order,rnd,route,shared){
  return {disc,stars,radius:r*1.12}
 }
 
+// A grazing passage below Worlds and an inclined ring system above Mind.
+// The entire steerable envelope clears each solid limb, including on reverse.
+// Render after distant starlight and keep a depth buffer for the rings.
+function passage(parent,shared,ringed){
+ const root=new T.Group(),radius=ringed?3.9:4.9
+ root.name=ringed?'Rings in shadow':'Ocean at sunrise'
+ root.position.set(ringed?1.7:-1,ringed?8.2:-8.45,ringed?-67:-25)
+ parent.add(root)
+ const axis=new T.Vector3(.23,.93,.29).normalize()
+ const sun=new T.Vector3(.54,.76,-.36).normalize()
+ const uniforms={...shared,axis:{value:axis},sunDir:{value:sun},giant:{value:+ringed},fade:{value:0}}
+ const vertexShader=`
+ varying vec3 v,eye;
+ void main(){
+  v=position;
+  vec4 world=modelMatrix*vec4(v,1.);
+  eye=cameraPosition-world.xyz;
+  gl_Position=projectionMatrix*viewMatrix*world;
+ }`
+ function surface(geometry,order,fragment,options={}){
+  const mat=new T.ShaderMaterial({uniforms,vertexShader,transparent:true,
+   fragmentShader:medium+`
+   varying vec3 v,eye;
+   uniform vec3 sunDir,axis;
+   uniform float fade,giant,seconds;
+   `+fragment,...options})
+  mat.forceSinglePass=true
+  const mesh=new T.Mesh(geometry,mat)
+  mesh.renderOrder=order
+  root.add(mesh)
+  return mesh
+ }
+ surface(new T.SphereGeometry(1,96,64),-7,`
+  void main(){
+   vec3 n=normalize(v),e=normalize(eye);
+   float lat=dot(axis,n);
+   float light=dot(n,sunDir),mu=clamp(dot(e,n),0.,1.);
+   float day=smoothstep(-.09,.42,light);
+   // Seamless projections on both poles. Cloud belts move faster than the ocean.
+   vec2 p=vec2(n.x+.45*n.z,n.y-.26*n.z)*11.;
+   float coarse=cloud(p+vec2(seconds*.009,0.));
+   float storm=cloud(p*4.2+vec2(coarse*3.+seconds*.026,coarse));
+   float grain=texture2D(dust,p*.93).r;
+   float mist=smoothstep(.5,.72,storm*.45+coarse*.55+grain*.065);
+   vec3 pigment=mix(vec3(.013,.073,.18),vec3(.055,.35,.46),coarse*coarse);
+   float spec=pow(max(0.,dot(reflect(-sunDir,n),e)),85.);
+   pigment+=vec3(1.,.69,.38)*spec*.94;
+   pigment=mix(pigment,vec3(.99,.94,.88),mist);
+   if(giant>.5){
+    float belt=lat*55.+(storm-.5)*1.9+(coarse-.5)*2.;
+    float band=.52+.24*sin(belt)+.11*sin(3.9*belt)+.12*cos(1.56*belt)+.045*grain;
+    pigment=mix(vec3(.27,.115,.073),vec3(1.,.87,.68),band);
+    float d=-lat/dot(axis,sunDir);
+    float ring=length(n+sunDir*d);
+    if(d>0.)pigment*=1.-.51*smoothstep(1.23,1.3,ring)*(1.-smoothstep(2.25,2.3,ring));
+   }
+   vec3 tint=mix(vec3(.22,.66,1.),vec3(.99,.59,.32),giant);
+   vec3 col=pigment*(.046+day*(.28+.71*max(light,0.)));
+   col+=tint*pow(1.-mu,3.6)*(.08+.88*day);
+   col+=vec3(1.,.54,.28)*bell(light*11.)*pow(1.-mu,2.)*.61;
+   gl_FragColor=vec4(col,fade);
+  }`)
+ if(ringed){
+  const ring=new T.RingGeometry(1.22,2.3,180)
+  ring.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),axis))
+  surface(ring,-6,`
+   void main(){
+    float d=length(v);
+    float pixel=fwidth(d);
+    float bands=.52+.14*sin(45.*d)+.08*sin(176.*d)*(1.-smoothstep(.008,.021,pixel))
+                +.12*sin(410.*d)*(1.-smoothstep(.003,.009,pixel));
+    float opacity=smoothstep(1.23,1.56,d)*(1.-smoothstep(2.15,2.3,d))*bands;
+    opacity*=smoothstep(.015,.034,abs(d-1.96))*smoothstep(.002,.01,abs(d-1.65));
+    float shade=dot(v,sunDir)<0.?smoothstep(.95,1.04,length(cross(v,sunDir))):1.;
+    gl_FragColor=vec4(mix(vec3(.11,.085,.1),vec3(1.,.83,.65),shade),opacity*fade);
+   }`,{side:T.DoubleSide,depthWrite:false})
+ }
+ surface(new T.SphereGeometry(1.048,80,48),-5,`
+  void main(){
+   vec3 n=normalize(v);
+   float path=length(cross(v,normalize(eye)));
+   float sunlit=smoothstep(-.35,.66,dot(n,sunDir));
+   float air=exp(-max(0.,path-1.)*89.)*(1.-smoothstep(1.024,1.048,path));
+   vec3 tint=mix(vec3(.21,.62,1.),vec3(1.,.64,.38),giant);
+   gl_FragColor=vec4(tint,air*(.05+.83*sunlit)*fade);
+  }`,{side:T.BackSide,blending:T.AdditiveBlending,depthWrite:false})
+ root.scale.setScalar(radius)
+ return (cameraZ,exposure)=>{
+  const depth=cameraZ-root.position.z
+  uniforms.fade.value=exposure*smooth((depth+radius)/radius)*(1-smooth((depth-23)/12))
+  root.visible=uniforms.fade.value>.001
+ }
+}
+
+
 export function flyStage(host,route,seed,lost){
  const r=new T.WebGLRenderer({alpha:true,antialias:false,powerPreference:'low-power'})
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.08;r.setClearColor(0,0)
@@ -237,7 +339,7 @@ export function flyStage(host,route,seed,lost){
  const tmpTone=new T.Color(),weights=new Float32Array(10),paint=hue.map(h=>new T.Color(h))
  const dust=dustMap(rnd)
  const shared={
-  ratio,tone:{value:c},dust:{value:dust},direction:{value:route.sign},stamp:{value:rnd()*37},
+  ratio,velocity:{value:0},tone:{value:c},dust:{value:dust},direction:{value:route.sign},stamp:{value:rnd()*37},
   seconds:{value:0},aspect:{value:1},exposure:{value:1},brightness:{value:1}
  }
  const space=new T.Group()
@@ -246,6 +348,7 @@ export function flyStage(host,route,seed,lost){
  const field=transit(rnd,shared)
  space.add(field)
  const systems=encounters.map((params,i)=>galaxy(space,params,i,rnd,route,shared))
+ const ocean=passage(space,shared,false),rings=passage(space,shared,true)
  const hero=makeMotifs(T);scene.add(hero.root)
  const canvas=r.domElement;canvas.setAttribute('aria-hidden','true');host.append(canvas)
  canvas.addEventListener('webglcontextlost',lost)
@@ -280,8 +383,10 @@ export function flyStage(host,route,seed,lost){
   cam.updateProjectionMatrix()
   cam.lookAt(at.x-dx*.21,at.y-dy*.2-(expansive?.06:portrait?.36:.32),at.z)
   if(pilot){
-   cam.position.set(at.x+pilot.x,at.y+pilot.y,at.z+4.78)
-   cam.lookAt(at.x+pilot.x*.32+pilot.yaw*2,at.y+pilot.y*.32-pilot.pitch*2,at.z)
+   const bank=sin((u-1)*1.15)*.54
+   const arc=-1.14*Math.exp(-((u-2)**2)/1.33)+1.08*Math.exp(-((u-7)**2)/1.15)
+   cam.position.set(at.x+pilot.x+bank,at.y+pilot.y+arc,at.z+4.78)
+   cam.lookAt(at.x+bank*.63+pilot.x*.32+pilot.yaw*2,at.y+arc*1.55+pilot.y*.32-pilot.pitch*2,at.z)
    // Bank into the curve with the same damped input used by the pilot.
    cam.rotateZ(-pilot.yaw*.105+Math.sin(u*Math.PI*.5)*pilot.v*.055)
   }
@@ -293,6 +398,10 @@ export function flyStage(host,route,seed,lost){
   if(hero.root.visible)hero.update(j,seconds,limit((view.zoom-.74)/1.1),visibility,cam,view)
   space.visible=exposure>.0001&&!(hero.ready&&visibility>=.999)
   if(space.visible){
+   // Do not interrupt a landed illustration. Time on this path is reversible.
+   const reveal=(expansive||pilot)?exposure:0
+   ocean(cam.position.z,reveal);rings(cam.position.z,reveal)
+   shared.velocity.value=pilot?limit(Math.abs(pilot.v)/.48):0
    shared.seconds.value=seconds
    shared.exposure.value=exposure
    shared.brightness.value=smooth((exposure-.045)/.81)
