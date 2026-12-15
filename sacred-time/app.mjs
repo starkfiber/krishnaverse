@@ -24,7 +24,7 @@ const unit=(n,k)=>num(n)+(k?' ஆண்டுகள்':' years')
 const low=matchMedia('(prefers-reduced-motion: reduce)')
 export function start(){
  let {s,k}=fromHash(location.hash)
- let play=!low.matches&&!s.mode,still=low.matches,focus=false,stage,frame=0,old=0,dirty='',current='',lowered=false,showText=true,showMeaning=true,showSacred=true
+ let play=!low.matches&&s.mode<=1,still=low.matches,focus=false,stage,frame=0,old=0,dirty='',current='',lowered=false,showText=true,showMeaning=true,showSacred=true
  let gold=false,visible=true,version=0
  const tr=(a,b)=>k?b:a
  const name=i=>ages[i].name[k]+tr(' Yuga',' யுகம்')
@@ -211,12 +211,38 @@ export function start(){
   $('pins').innerHTML=ages.map((a,i)=>`<button aria-label="${name(i)}" style="--age:${colour[i]}"><span>${['I','II','III','IV'][i]}</span></button>`).join('')
   Array.from($('pins').children).forEach((b,i)=>b.onclick=()=>chooseAge(i))
   $('scales').innerHTML=scale.map((x,i)=>`<button data-m="${i}">${x[k]}</button>`).join('')
-  $('ages').innerHTML=ages.map((a,i)=>`<button style="--age:${colour[i]}" data-j="${i}"><span>${a.name[k]}</span><small>${num(a.years)}</small></button>`).join('')
+
   Array.from($('scales').children).forEach((b,i)=>b.onclick=()=>switchMode(i))
-  Array.from($('ages').children).forEach((b,i)=>b.onclick=()=>chooseAge(i))
+
   sync(true)
  }
+ function waypoints(){
+  const row=$('ages'),mode=s.mode
+  const key=[mode,k,...s.tracks].join('.')
+  if(row.dataset.set===key)return
+  row.dataset.set=key;delete row.dataset.quarter
+  label('ages',scale[mode][k])
+  const stops=mode===2?['big-bang','solar-nebula','earth-forms','today']:[]
+  row.replaceChildren(...ages.map((a,i)=>{
+   const b=document.createElement('button'),title=document.createElement('span'),detail=document.createElement('small')
+   b.style.setProperty('--age',colour[i]);b.dataset.j=i
+   title.textContent=[a.name[k],(25*i)+'%',[tr('Origins','தோற்றம்'),tr('Sun','சூரியன்'),tr('Earth','பூமி'),tr('Today','இன்று')][i],tr('Day ','நாள் ')+Math.round(i*365.25/4)][mode]
+   detail.textContent=mode===0?num(a.years):mode===1?num(230*i/4,1)+tr(' Myr',' மி.ஆ.'):mode===2?[tr('13.8 bn yr','1380 கோடி'),tr('4.6 bn yr','460 கோடி'),tr('4.54 bn yr','454 கோடி'),tr('Present','இப்போது')][i]:num(i*25)+'%'
+   b.append(title,detail)
+   b.onclick=()=>{
+    if(!mode){chooseAge(i);return}
+    pause()
+    if(mode===2){
+     const target=events.find(x=>x.id===stops[i])
+     s.tracks.add(target.track);selectEvent(s,target.id)
+    }else s.pos[mode]=i/4
+    sync(true)
+   }
+   return b
+  }))
+ }
  function paint(q){
+  waypoints()
   document.body.classList.toggle('still',still)
   const {age,e,list,i,u}=q,m=s.mode,a=ages[age],p=planets[s.planet]
   const action=(text,fn,primary=false)=>{
@@ -244,12 +270,12 @@ export function start(){
    if(showText)h+=text(tr('Find the gold light on the ring. It carries Earth and all her neighbours around the heart of the Milky Way. Our Sun travels in the Orion Spur at about 828,000 km/h.','வளையத்தில் ஒளிரும் பொன்னிறச் சுடரைக் காணுங்கள். சூரியன் பூமியையும் பிற கோள்களையும் தன்னுடன் அழைத்துச் செல்கிறது. பால்வீதியின் ஓரையன் கிளையில் அதன் வேகம் மணிக்கு சுமார் 8,28,000 கி.மீ.'))
    if(showSacred)h+=`<div class="sub">≈ ${turns.toFixed(2)} ${tr('Mahāyugas in one orbit','மகாயுகங்கள் ஒரு சுற்றில்')}</div>`
    if(showSacred)h+=text(tr('One Mahāyuga takes '+share.toFixed(3)+'% of this time.','ஒரு மகாயுகம் இந்தக் காலத்தில் '+share.toFixed(3)+'% ஆகும்.'))
-   action(tr('Follow the Sun','சூரியனைத் தொடர்க')+' →',()=>{s.tracks.add('sun');selectEvent(s,'solar-nebula');switchMode(2)},true)
+   action(tr('Follow the Sun','சூரியனைத் தொடர்க')+' →',()=>{s.tracks.add('sun');selectEvent(s,'solar-nebula');s.direction=1;play=!still&&!low.matches;old=0;switchMode(2)},true)
    action(tr('Compare','ஒப்பிடுக'),info);badge=tr('Sun · Model orbit','சூரியன் · மாதிரிப் பாதை')
   }else if(m===2){
    h=hh(tr('Science','அறிவியல்')+'　/　'+trackName[e.track][k],e.title[k],e.date[k])
    if(showText)h+=text(e.detail[k])+`<div class="muted">${e.certainty[k]}</div>`
-   if(u>1e-7&&list[i+1])h+='<div class="interval">'+tr('Travelling toward ','அடுத்த நிகழ்வு · ')+list[s.direction<0?i:i+1].title[k]+(s.direction<0?' ←':' →')+'</div>'
+   if(list[i+(s.direction<0?-1:1)])h+='<div class="interval">'+tr('Next · ','அடுத்து · ')+list[s.direction<0?i-1:i+1].title[k]+(s.direction<0?' ←':' →')+'</div>'
    if(e.id==='white-dwarf')h+=aside(questions[e.id][k])
    action(tr('Milestones','நிகழ்வுகள்')+'　'+(i+1)+' / '+list.length,pick,true)
    action((showMeaning?tr('Evidence & reflection','சான்றும் சிந்தனையும்'):tr('Evidence','சான்றுகள்'))+' ↗',sourcesForEvent)
@@ -281,8 +307,10 @@ export function start(){
   }
   $('stage').dataset.mode=m
   document.documentElement.style.setProperty('--accent',!m?colour[age]:'#f1cb94')
-  for(const [id,choice] of [['scales',m],['ages',age]])Array.from($(id).children).forEach((b,j)=>b.setAttribute('aria-pressed',choice===j))
-  $('axis').textContent=[tr('Mahāyuga · 4,320,000 years','மகாயுகம் · 43,20,000 ஆண்டுகள்'),tr('Galactic orbit · 230 million years','பால்வீதி · 23 கோடி ஆண்டுகள்'),(u>1e-7?tr('Between events · variable scale','இடைப்பட்ட காலம் · மாறும் அளவு'):tr('Milestones · variable scale','நிகழ்வுகள் · மாறும் அளவு')),tr('One Earth year','ஒரு பூமி ஆண்டு')][m]
+  delete $('ages').dataset.quarter
+  const here=m===2?['big-bang','solar-nebula','earth-forms','today'].indexOf(e.id):!m?age:-1
+  for(const [id,choice] of [['scales',m],['ages',here]])Array.from($(id).children).forEach((b,j)=>b.setAttribute('aria-pressed',choice===j))
+  $('axis').textContent=[tr('Mahāyuga · 4,320,000 years','மகாயுகம் · 43,20,000 ஆண்டுகள்'),tr('Galactic orbit · 230 million years','பால்வீதி · 23 கோடி ஆண்டுகள்'),tr('Milestones · variable scale','நிகழ்வுகள் · மாறும் அளவு'),tr('One Earth year','ஒரு பூமி ஆண்டு')][m]
   label('range',$('axis').textContent)
   $('stems').innerHTML=(m===2?list.map((x,j)=>j/Math.max(1,list.length-1)):m===0?starts:[0,.25,.5,.75,1]).map(v=>`<i style="left:${v*100}%"></i>`).join('')
   $('range').disabled=m===2&&list.length===1
@@ -292,9 +320,16 @@ export function start(){
   controls();position()
  }
  function sync(force=false){
-  const q=point(s),key=[s.mode,q.age,q.i,s.planet,k,focus,still,q.u>1e-7].join('/')
+  const q=point(s),key=[s.mode,q.age,q.i,s.planet,k,focus,still,s.direction].join('/')
   if(force||dirty!==key){dirty=key;paint(q)}
   const {p,days,myr}=q
+  if(s.mode===1||s.mode===3){
+   const row=$('ages'),quarter=Math.min(3,Math.floor(p*4))
+   if(row.dataset.quarter!==String(quarter)||force||dirty!==key){
+    row.dataset.quarter=quarter
+    Array.from(row.children).forEach((b,i)=>b.setAttribute('aria-pressed',quarter===i))
+   }
+  }
   if(!s.mode&&showMeaning){
    const i=q.age,edge=(p-starts[i])/((starts[i+1]??1)-starts[i])
    const line=ages[i][edge>.76?'bridge':'invitation'][k]
@@ -325,7 +360,7 @@ export function start(){
   if(s.pos[s.mode]===(s.direction>0?1:0))s.pos[s.mode]=s.direction>0?0:1
   play=true;old=0;controls();schedule()
  }
- let frames=0,elapsed=0,bad=0,slow=0
+ let frames=0,elapsed=0,bad=0
  function schedule(){if(!frame&&stage&&visible&&!document.hidden)frame=requestAnimationFrame(render)}
  function render(now){
   const dt=old?Math.min(.12,(now-old)/1000):0
@@ -336,7 +371,7 @@ export function start(){
    sync()
    if(dt>0){frames++;elapsed+=dt;bad+=dt>.045?1:0}
    if(frames===90){
-    if(bad>28){if(!lowered){stage.lower();lowered=true}else if(++slow>1){fallback();return}}
+    if(bad>28&&!lowered){stage.lower();lowered=true}
     const report=$('fps')
     if(report)report.textContent=num(frames/elapsed,1)+' fps · '+stage.stats().calls+' draws'
     frames=0;elapsed=0;bad=0

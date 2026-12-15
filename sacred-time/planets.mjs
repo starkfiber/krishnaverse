@@ -124,16 +124,21 @@ const surface=field+/* glsl */`
 
   vec3 star(vec3 p,float viewAngle){
     // Illustrative latitude-dependent rotation between equator and pole.
-    p.xz=turn(6.2831853*days/mix(25.,36.,p.y*p.y))*p.xz;
-    float convection=clouds(p*5.+clouds(p*3.)*2.);
+    // Keep a bounded shear on a continually renewed surface. Integrating
+    // latitude for centuries would wrap the texture into parallel bands.
+    float phase=6.2831853*days/25.;
+    float shear=.37*sin(.53*phase)*p.y*p.y;
+    p.xz=turn(phase-shear)*p.xz;
+    float convection=clouds(p*7.+clouds(p*3.+.35*sin(phase*.61))*2.);
     float cells=clouds(p*mix(74.,22.,giant));
-    float bright=clamp(.62*convection+.55*cells,0.,1.);
+    float pores=grain(p*148.+convection*1.8);
+    float bright=clamp(.54*convection+.38*cells+.12*pores,0.,1.);
     float spots=smoothstep(.69,.79,convection)*(1.-smoothstep(.32,.57,abs(p.y)));
-    vec3 fire=mix(vec3(1.52,.23,.029),vec3(3.5,1.84,.54),smoothstep(.35,.77,bright));
+    vec3 fire=mix(vec3(.84,.092,.007),vec3(2.1,1.19,.39),smoothstep(.36,.71,bright));
     vec3 red=mix(vec3(.51,.02,.004),vec3(3.8,.65,.070),smoothstep(.38,.80,bright));
     vec3 c=mix(fire,red,giant)*(1.-.86*spots);
     c=mix(c,vec3(2.7,3.4,4.2)*(.85+.21*cells),dwarf);
-    return c*(.42+.58*pow(viewAngle,.53));
+    return c*(.23+.77*pow(viewAngle,.59));
   }
 
   vec3 earth(vec3 p,vec2 uv,float sunlit,float spec){
@@ -261,8 +266,12 @@ const atmosphere=field+/* glsl */`
     float alpha=pow(clamp(width/.42,0.,1.),4.)*daylight*.63;
     vec3 c=air;
     if(world==8){
-      float rays=grain(normalize(local)*27.);
-      alpha=pow(clamp(width/.68,0.,1.),5.+3.*rays)*.65;
+      float h=max(0.,1.38*sqrt(max(0.,1.-width*width))-1.);
+      vec3 radial=normalize(local);
+      float rays=clouds(radial*16.+grain(radial*36.)*.65);
+      float lace=grain(79.*radial);
+      alpha=exp(-h*(23.-16.*rays))*(.36+.55*lace)*smoothstep(.0,.32,width);
+      alpha+=.38*exp(-85.*h);
       c=mix(air,vec3(1.,.125,.025),giant);
       c=mix(c,vec3(.38,.66,1.),dwarf);
     }
@@ -307,7 +316,8 @@ const gas=field+/* glsl */`
   void main(){
     vec2 p=local.xy;
     float r=length(p);
-    vec2 q=turn(3.2*r-6.28*progress)*p;
+    float shear=progress*2.8/pow(.24+r,1.5);
+    vec2 q=turn(dwarf>0.?3.2*r-6.28*progress:1.36*r-shear)*p;
     float m=clouds(vec3(q*2.,3.));
     float mist=clouds(vec3(q*7.+m*1.2,1.));
     vec3 c;
@@ -317,9 +327,15 @@ const gas=field+/* glsl */`
       density=(.92*exp(-28.*sq(s-1.38))+.64*exp(-21.*sq(s-1.02)))*dwarf;
       c=mix(vec3(.135,.64,.89),vec3(.93,.24,.092),smoothstep(1.,1.56,s));
     }else{
-      float wave=.5+.5*sin(17.*r+3.*m);
-      density=(.47+.52*wave)*smoothstep(.12,.39,r);
-      c=mix(vec3(1.4,.46,.075),vec3(.085,.30,.52),smoothstep(.45,1.84,r));
+      float ridge=clouds(vec3(q*19.+m*2.1,mist*4.));
+      float ripples=sin(41.*r+mist*3.+ridge);
+      float filaments=.37*m+.39*mist+.24*ridge+.055*ripples;
+      float lane=1.-.79*exp(-480.*sq(r-1.29+.07*(mist-.5)));
+      float arm=sin(2.*atan(q.y,q.x+.0001)-4.*log(.12+r)+m*2.);
+      density=(.24+1.12*smoothstep(.26,.73,filaments+.06*arm))*lane*smoothstep(.12,.39,r);
+      c=mix(vec3(1.74,.69,.16),vec3(.12,.26,.49),smoothstep(.47,1.93,r+.42*(m-.5)));
+      c+=vec3(.62,.42,.28)*smoothstep(.51,.74,filaments);
+      c*=.48+1.16*ridge;
     }
     float alpha=density*smoothstep(.19,.76,mist)*(1.-smoothstep(1.74,2.11,r));
     gl_FragColor=vec4(c,alpha);
@@ -419,6 +435,30 @@ export function makeSolar(T) {
     new T.CircleGeometry(2.12,128),shader(gas,{
       atlas:{value:atlas},progress:{value:0},dwarf:u.dwarf
     },{...translucent,side:T.DoubleSide})))
+  // Scatter material above and below the disc, rotating faster near the star.
+  const seeds=[]
+  for(let i=0;i<6200;i++){
+    const radius=.37+1.67*((i*.754877666)%1)
+    seeds.push(radius,i*2.399963%TAU,.035*Math.sin(i*121.4)*Math.cos(i*2.872))
+  }
+  const dustGeometry=new T.BufferGeometry()
+  dustGeometry.setAttribute('position',new T.Float32BufferAttribute(seeds,3))
+  const grains=attach(root,new T.Points(dustGeometry,new T.ShaderMaterial({
+    ...translucent,uniforms:veil.material.uniforms,
+    vertexShader:`uniform float progress;varying vec3 tint;
+      void main(){
+        float r=position.x;
+        float a=position.y+progress*2.8/pow(.24+r,1.5)-1.36*r;
+        float weight=pow(.5+.5*cos(37.*position.y),5.);
+        tint=mix(vec3(1.,.64,.31),vec3(.58,.81,1.),smoothstep(.72,1.92,r));
+        tint*=smoothstep(.0,.16,abs(r-1.29))*(1.-smoothstep(1.64,2.04,r))*(.27+.73*weight);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(r*cos(a),r*sin(a),position.z*(r+.3),1.);
+        gl_PointSize=1.3+2.*weight;
+      }`,
+    fragmentShader:`varying vec3 tint;
+      void main(){vec2 p=gl_PointCoord-.5;gl_FragColor=vec4(tint,exp(-16.*dot(p,p)));}`
+  })))
+  grains.frustumCulled=false
   veil.name='Stellar gas'
   veil.visible=false
   // One shared atlas, with one disposal owner in the stage traversal.
@@ -438,7 +478,7 @@ export function makeSolar(T) {
     const history=mode===2
     system.visible=!history&&!focus
     lens.anchor.visible=!system.visible
-    veil.visible=false
+    grains.visible=veil.visible=false
     if(system.visible){
       sun.uniforms.days.value=days
       // Include the reader's viewing tilt and the tilted orbital plane. The
@@ -477,10 +517,12 @@ export function makeSolar(T) {
       const dwarf=u.dwarf.value
       const size=forming ? .35+.75*clamp((myr+4600)/50) :
         (1.15+.40*u.giant.value)*(1.-dwarf)+.38*dwarf
-      lens.setWorld(SUN,size,0,progress*120)
+      lens.setWorld(SUN,size,0,progress*380)
       veil.visible=forming||dwarf>0
       veil.rotation.set(forming?1.13:.41,0,forming?-.36:.37,'ZXY')
-      veil.material.uniforms.progress.value=progress
+      veil.material.uniforms.progress.value=forming?interval(event,myr):progress
+      grains.visible=forming
+      grains.rotation.copy(veil.rotation)
     }else{
       // Deep history uses an illustrative viewpoint rather than propagating a
       // J2000 sky through geologic time. The ephemeris drives the planets tab.
@@ -490,5 +532,5 @@ export function makeSolar(T) {
       if(history&&u.molten.value>0)u.air.value.set(0xff7030)
     }
   }
-  return {root,update,interval}
+  return {root,update,interval,atlas}
 }

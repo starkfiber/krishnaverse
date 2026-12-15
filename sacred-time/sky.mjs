@@ -39,7 +39,7 @@ function dust(parent,kind,n){
    a=arm*1.571+Math.log(.28+r)*2.28+noise()*(arm%2?.48:.27)
    x=bar?noise()*.57:r*cos(a);y=bar?noise()*.18:r*sin(a);z=noise()*(.09+.13*Number(bar))
    c=bar||r<.56?0xffb568:rand()<.09?0xfaaac2:rand()<.28?0x91efff:0x739bff
-   size=.48+rand()**3*2.55
+   size=.42+rand()**3*2.15
   }else{
    r=1.81+rand()**.55*.7;x=r*sin(a);y=r*cos(a);z=noise()*.48
    c=0xffd897;size=.65+rand()**3*1.9
@@ -166,7 +166,7 @@ export function createStage(host,lost){
  const solarRoute=group(gal),sun=group(solarRoute)
  solarRoute.name='Solar orbit';sun.name='Solar position'
  solarRoute.position.z=.058
- arc(solarRoute,1.48,0,1,0xe8c783,.009)
+ arc(solarRoute,1.48,0,1,0xffda89,.014).renderOrder=2
  bead(sun,.035,0xfffcf1);glow(sun,0xffb850,.72);arc(sun,.104,0,1,0xffecb0,.009)
  const mini=group(gal);const companion=dust(mini,'arms',4500);glow(mini,0xff9977,1.78)
  const dawn=makeDawn(T);front.add(dawn.root)
@@ -176,11 +176,66 @@ export function createStage(host,lost){
   ember.position.copy(point(1.93*Math.sqrt((i+.5)/24),i*.61803,.1+.3*(i%4)/4))
  }
  const cosmos=makeSolar(T);front.add(cosmos.root)
+ // The dust lanes use the same logarithmic arm centres as the star catalogue.
+ const lanes=add(gal,new T.Mesh(new T.PlaneGeometry(5.6,5.6),new T.ShaderMaterial({
+  uniforms:{atlas:{value:cosmos.atlas}},depthWrite:false,transparent:true,side:T.DoubleSide,
+  vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D atlas;varying vec2 p;
+   float grain(vec2 q){return texture2D(atlas,q/256.).r;}
+   void main(){
+    float r=length(p);
+    float winding=2.28*log(.28+r);
+    float angle=atan(p.y,p.x+.0001)-winding;
+    vec2 q=mat2(cos(winding),-sin(winding),sin(winding),cos(winding))*p;
+    float fog=.48*grain(q*6.)+.3*grain(q*19.)+.16*grain(q*59.)+.06*grain(q*176.);
+    float d=4.*angle+3.5*(fog-.5);
+    float arms=pow(.5+.5*cos(d),3.);
+    float lanes=pow(.5+.5*cos(d+.76),11.)*smoothstep(.3,.62,fog);
+    float bar=exp(-5.*p.x*p.x-27.*p.y*p.y);
+    float gas=smoothstep(.15,.82,fog)*(.2+.85*arms);
+    vec3 tint=mix(vec3(.98,.59,.33),vec3(.25,.45,.86),smoothstep(.26,1.32,r));
+    tint+=vec3(.48,.42,.4)*smoothstep(.49,.9,fog);
+    tint+=vec3(.47,.04,.12)*smoothstep(.63,.83,fog)*arms;
+    gl_FragColor=vec4((tint*gas+vec3(1.,.74,.44)*bar)*(1.-.89*lanes),.86*(1.-smoothstep(1.49,2.76,r)));
+   }`
+ })))
+ lanes.position.z=-.075;lanes.renderOrder=-2
+ const wake=add(solarRoute,new T.Mesh(new T.RingGeometry(1.467,1.493,80,1,Math.PI/2,.62),new T.ShaderMaterial({
+  transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+  vertexShader:`varying float strength;void main(){strength=1.-(atan(position.y,position.x)-1.570796)/.62;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying float strength;void main(){gl_FragColor=vec4(1.,.66,.25,strength*strength);}`
+ })))
+ wake.renderOrder=3
  const canvas=renderer.domElement
  canvas.setAttribute('aria-hidden','true')
  canvas.addEventListener('webglcontextlost',lost)
  host.prepend(canvas)
  let pixel=1,small=false,lastMode=-1,focusAt=0,trans=1
+ // Only capture at a cut. A second texture lets a new cut inherit a partial
+ // dissolve without sampling from the texture currently being written.
+ const frames=[]
+ const mixFrame=add(scene,new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+  transparent:true,depthWrite:false,depthTest:false,
+  blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusConstantAlphaFactor,
+  uniforms:{previous:{value:null},amount:{value:0}},
+  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`varying vec2 v;uniform sampler2D previous;uniform float amount;
+   void main(){gl_FragColor=texture2D(previous,v)*amount;}`
+ })))
+ mixFrame.visible=false;mixFrame.frustumCulled=false;mixFrame.renderOrder=999
+ function capture(now){
+  const {width,height}=canvas
+  if(!renderer.copyFramebufferToTexture||!width||!height)return
+  const slot=Number(frames[0]===mixFrame.material.uniforms.previous.value)
+  if(frames[slot]?.width!==width||frames[slot]?.height!==height){
+   frames[slot]?.dispose()
+   frames[slot]=new T.FramebufferTexture(width,height)
+  }
+  renderer.render(scene,cam)
+  renderer.copyFramebufferToTexture(frames[slot])
+  mixFrame.material.uniforms.previous.value=frames[slot]
+  focusAt=now
+ }
  function resize(){
   const w=host.clientWidth,h=host.clientHeight
   if(!w||!h)return
@@ -194,9 +249,15 @@ export function createStage(host,lost){
  resize()
  function draw({mode,p,age,e,days,myr,focus,planet,gold=false},view,now,still){
   const id=mode+'-'+(mode===2?e.id:mode===3?planet+':'+focus:'')
-  if(lastMode!==id){focusAt=lastMode===-1?0:now;lastMode=id}
-  trans=still||!focusAt?1:clamp((now-focusAt)/780)
-  front.scale.setScalar(view.zoom*(1-.18*(1-trans)**3))
+  if(lastMode!==id){
+   if(lastMode!==-1&&!still)capture(now)
+   lastMode=id
+  }
+  trans=still||!focusAt?1:clamp((now-focusAt)/1100)
+  mixFrame.visible=trans<1
+  mixFrame.material.uniforms.amount.value=1-trans*trans*(3-2*trans)
+  mixFrame.material.blendAlpha=mixFrame.material.uniforms.amount.value
+  front.scale.setScalar(view.zoom)
   const lightMode=mode===0
   front.rotation.set(lightMode?-.41+view.y*.31:view.y*.45,view.x*.53,0,'YXZ')
   if(lightMode)front.scale.multiplyScalar(.955)
@@ -225,7 +286,7 @@ export function createStage(host,lost){
    gal.rotation.set(-.68,.04,-.24)
    gal.scale.setScalar(.9)
    stars.scale.z=1
-   stars.material.uniforms.fade.value=.81
+   stars.material.uniforms.fade.value=.42*clamp(Math.min(host.clientWidth,host.clientHeight)/500,.56,1)
    steam.scale.y=.75
    solarRoute.visible=orbit
    // Keep the bead on the orbital plane at every viewing angle.
@@ -235,7 +296,8 @@ export function createStage(host,lost){
    const incoming=mini.visible?cosmos.interval(e,myr):0
    mini.scale.setScalar(.31);mini.position.set(-1.48+.86*incoming,.97*(1-incoming),.29);mini.rotation.x=1.2
    // Filtering the milestones changes their spacing, never their alignment.
-   stars.rotation.z=orbit?0:-.7*(myr+13800)/13800
+   wake.rotation.z=-tau*(mode===1?p:orbit?myr/Math.abs(e.t):0)
+   lanes.rotation.z=stars.rotation.z=orbit?0:-.7*(myr+13800)/13800
   }else if(cosmos.root.visible)cosmos.update({mode,planet,days,event:e,myr,focus})
   renderer.render(scene,cam)
   return trans<1
@@ -244,6 +306,7 @@ export function createStage(host,lost){
   dispose(){
    canvas.removeEventListener('webglcontextlost',lost)
    scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+   for(const tex of frames)tex?.dispose()
    renderer.dispose();canvas.remove()
   }}
 }
