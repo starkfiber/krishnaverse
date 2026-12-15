@@ -15,7 +15,7 @@ if(first==='reader'){
 function openView(){
  const previous=document.querySelector('link[rel=stylesheet]:not([href$="sections.css"])')
  const sheet=document.createElement('link')
- sheet.rel='stylesheet';sheet.href=first==='time'?'/krishnaverse/sacred-time/style.css':'/krishnaverse/sprint-7/pilgrimage.css?v=11'
+ sheet.rel='stylesheet';sheet.href=first==='time'?'/krishnaverse/sacred-time/style.css?v=14':'/krishnaverse/sprint-7/pilgrimage.css?v=11'
  const ready=new Promise((ok,fail)=>{sheet.onload=ok;sheet.onerror=fail})
  document.head.append(sheet)
  Promise.all([ready,first==='time'?import('./sacred-time/app.mjs'):import('./sprint-7/pilgrimage.mjs')]).then(([,m])=>{previous?.remove();m.start()}).catch(e=>{
