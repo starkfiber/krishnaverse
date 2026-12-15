@@ -21,3 +21,16 @@ The supplied inspiration links remain outside the asset list. The old reader and
 - dawn.webp  `01b87173c8065f63c5865124b2094e2a3d7862bb6efd42f936e6fd94defb647d`
 - return.webp  `eb5a4686d195472a8251e0a316de5c664caff706be47a4d6b0300a98b87ad735`
 - sight.webp  `094c6a2c385c34fae067234e252f5cb03091ff977bf6a77822c894cf89e254c8`
+
+## Artwork used in the December 15 release
+
+The site owner supplied the two original PNGs listed in TEN-LENSES.md and requested use in the public experience. The WebP studies below were generated for this project. They illustrate the editorial readings. No external art library, copied commentary, devotional recording or manuscript PDF is included. This inventory records provenance and does not constitute independent rights clearance.
+
+| Image | Bytes | SHA-256 |
+|---|---:|---|
+| conversation.webp | 526644 | b54c568430ccb15127dd76b7cfb2345c0f58b5726bd73d1385f32f58b238dc9d |
+| plain.webp | 279616 | 3b71cd2b9a945944f1c3ce0416103efa6f8a9fc32c4f249e695dbca395dd1a29 |
+| hearth.webp | 285712 | 0e084885aade121229fd1bd790f467e5cc3495d786bc59ca2f0ecacaa1f17098 |
+| garden.webp | 267232 | 4dcfedbc510f43a3f9fd4a8ca61883768c64becbb47745975db8c06da5ff1635 |
+| offering.webp | 319540 | 9e809481d9fae07f42405254507cd33f4edd2c6a4f1e527e9f678b8608e47e44 |
+| orchard.webp | 210000 | fd7bb9280f6b7b11b2746951db674e63bbc28435da0198b29bffdf1ca1d49262 |

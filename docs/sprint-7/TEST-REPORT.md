@@ -48,3 +48,11 @@ python3 build.py dist
 ## Decision
 
 Hold further stages for creative and technical review. Human scripture, Sanskrit, Tamil, artwork and accessibility reviews remain open. No claim of public readiness. The diagram, archive, AI provider, recordings and personal journal records stay outside this change.
+
+## December 15 release follow-up
+
+The camera begins in a modelled field with a curved horizon, a chariot and rooted grasses. Krishna and Arjuna share a fixed painted relief with depth. They have no skeletal animation. The flight moves through geometric star fields. Eight terrestrial scenes use painted studies with lighting and local weather effects. The first and last images are the two original artworks supplied by the owner.
+
+The earlier private iPhone X review app ran the route twice through playback, entry, braking, landing, Elements, Action, Tamil and Ilangkural 8.7. The second run measured 17–21 ms p95 between animation callbacks at sampled stops, with some longer frames. This is a timing sample in an embedded browser. Physical tilt and sustained display frame rate remain unverified. The current navigation, reflection and wheel changes were qualified separately in the browser.
+
+All 15 test scripts passed, including the dual-language route checks and new reflection coverage. At 320 × 568 the eight narrative scenes fit in both languages. At 390 × 844 the five-section menu linked the readers, Sacred Time, Kids and the vision. The flight reached the flute image and returned to a reading. Tilt permission is optional. Editorial reflections are distinct from the cited edition. An independent Tamil and devotional editorial review is outstanding.
