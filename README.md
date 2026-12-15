@@ -40,7 +40,9 @@ In [The Gift of Sight](https://starkfiber.my/krishnaverse#darshan/request/en), n
 
 Choose **Fly into the vision**. Steer towards the blue sunrise near Worlds or follow the light to the rings near Senses & mind. Brake, then enter the nearest reading. Choose **Still** to follow the same eight passages without camera motion.
 
-The [opening](sprint-7/field.mjs) uses original illustrations, two AI-generated close-ups, moving light and camera framing. The [flight](sprint-7/flight.mjs) uses real-time 3D geometry, atmospheric shading and starlight. [Framing tests](sprint-7/tests/tableau.test.mjs) check the cuts, image boundaries and verse links across phone and desktop layouts.
+In the [opening](sprint-7/field.mjs), Arjuna closes his eyes in prayer. Krishna answers with a smile. The camera dissolves between illustrated portraits with timed facial details and simulated panels of embroidered silk.
+
+Choose **Fly into the vision** to follow three moments through the [real-time star field](sprint-7/flight.mjs). Vasudeva carries Krishna across the river. Arjuna sees the worlds within Krishna. In an imagined future, a child hears the Gītā beneath the tree you planted. Brake to linger, reverse to revisit a moment, or enter a nearby reading. The English and Tamil captions are reflections. [Framing tests](sprint-7/tests/tableau.test.mjs) check the cuts, image boundaries and verse links across phone and desktop layouts.
 
 
 
