@@ -1,0 +1,35 @@
+dialog.kvSections{
+ --highlight:#ffdc9d;margin:auto;inset:0;box-sizing:border-box;line-height:1.5;max-height:90vh;overflow:auto;padding:18px;width:min(92%,420px);max-height:90dvh;
+ border:1px solid #ffdfac38;border-radius:22px;color:#fff3dc;background:#11192a;
+ overscroll-behavior:contain;box-shadow:0 16px 90px #0007
+}
+dialog.kvSections::backdrop{background:#030818bf}
+dialog.kvSections>div:first-child{display:flex;align-items:center;justify-content:space-between;padding:0 0 8px 8px}
+dialog.kvSections strong{font:23px Georgia;color:var(--highlight)}
+dialog.kvSections button{width:44px;height:44px;font-size:24px;line-height:1;padding:0;border-radius:50%;color:inherit;background:none}
+dialog.kvSections .kvChoices{display:block;width:100%;padding:0;background:none;border:none;border-radius:0}
+dialog.kvSections .kvChoices a{
+ display:grid;grid-template-columns:28px minmax(0,1fr) 26px;gap:9px;align-items:center;
+ text-align:left;min-height:62px;font:clamp(20px,3vw,25px)/1.28 Georgia;
+ text-decoration:none;white-space:normal;color:inherit;background:none;padding:10px 8px;border-top:1px solid #ffdfac26;border-radius:0
+}
+dialog.kvSections .kvChoices b{font:13px/1 system-ui;color:var(--highlight);text-align:center;font-variant-numeric:tabular-nums}
+dialog.kvSections .kvChoices a:not([aria-current]) b:last-child{font-size:24px}
+dialog.kvSections .kvChoices small{display:block;color:#e8d6bf;text-transform:none;font:14px/1.5 system-ui;letter-spacing:0}
+dialog.kvSections .kvChoices a:lang(ta){font:16px/1.55 system-ui}
+dialog.kvSections .kvChoices a[aria-current],dialog.kvSections .kvChoices a:hover{color:var(--highlight);background:#ffdc9d0c}
+@media(max-height:515px){
+ dialog.kvSections{padding:8px 14px}
+ dialog.kvSections .kvChoices a{min-height:44px;padding-block:6px}
+ dialog.kvSections>div:first-child{padding-block:0}
+}
+
+#sectionsButton.kvBrand{display:inline-flex;align-items:center;font:22px Georgia,serif;gap:8px;color:#ffedcf;text-shadow:0 2px 8px #050710}
+#sectionsButton.kvBrand img{width:32px;height:32px}
+#sectionsButton.kvBrand:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin-inline:3px}
+.kvTrail{display:flex;align-items:center;gap:8px}
+#sectionsButton.kvIcon{min-width:44px}
+#sectionsButton.kvIcon img{width:26px;height:26px}
+@media(max-width:980px){#sectionsButton.kvBrand{font-size:18px;gap:5px}#sectionsButton.kvBrand img{width:27px;height:27px}}
+@media(max-width:550px){.kvTrail{gap:0}.kvTrail #back span,.kvTrail #sectionsButton span{display:none}.kvTrail #exit,.kvTrail #back{min-width:38px}}
+@media(max-width:365px){#sectionsButton.kvBrand{font-size:16px;gap:3px}}

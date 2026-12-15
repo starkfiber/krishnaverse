@@ -38,3 +38,15 @@ Open #explore, #chapters, #time or #path. The chapter readings and seven sacred 
 
 ## Four yugas and daily practice
 Open #ages. The durations follow Bhāgavatam 3.11.18–19 and the devotional associations follow 12.3.52. The suggested Gītā readings and daily practices are editorial. All fourteen prompts use the existing encrypted journal.
+
+## Five ways into Krishnaverse
+
+Open the lotus mark for the five sections. Change the language at any point. The following routes also work with `ta` in place of `en`.
+
+- [Gītā](https://starkfiber.my/krishnaverse#gita/en) opens the reader. Choose a petal or enter a verse number.
+- [Ilangkural](https://starkfiber.my/krishnaverse/ilangkural#book/en) resumes Book One. Choose a chapter, search for a line, or open a saved verse.
+- [Sacred Time](https://starkfiber.my/krishnaverse#chakra/ages/satya/en) compares the four ages, the Milky Way, cosmic milestones and planetary motion. The scales have separate clocks.
+- [Vishvarūpa](https://starkfiber.my/krishnaverse#darshan/request/en) begins at the chariot. Fly into the vision, steer, brake and enter a reading. Tap the gold sentence to reflect on that moment. The still experience offers the same readings.
+- [Kids](https://starkfiber.my/krishnaverse#kids/1/en) includes stories, songs and guided chanting.
+
+Use Node 22 with Three.js 0.180.0. Run all suites with `for f in *test.mjs sacred-time/tests/*test.mjs sprint-7/tests/*test.mjs; do node "$f" || exit 1; done`. Build only the files named in `build.py`. The guide stays on the server. Motion needs consent on supported devices and is optional.
