@@ -345,6 +345,7 @@ export function flyStage(host,route,seed,lost){
  const space=new T.Group()
  space.name='Between readings';scene.add(space)
  farSky(space,shared)
+ const converge=oneLight(space,shared,route)
  const times=threeTimes(space,shared)
  const field=transit(rnd,shared)
  space.add(field)
@@ -398,15 +399,18 @@ export function flyStage(host,route,seed,lost){
   cam.updateMatrixWorld()
   // Nothing from the other readings should surface while crossing them.
   const visibility=fade===1||j===0||j===9||reading!==null&&j!==reading
-    ?0:(pilot?1-fade:smooth(readingLight))*(1-smooth((distance-.015)/.14))
+    ?0:(pilot?1-fade:smooth(readingLight))*(1-smooth((distance-.015)/.36))
   hero.root.visible=visibility>.001
   if(hero.root.visible)hero.update(j,seconds,limit((view.zoom-.74)/1.1),visibility,cam,view)
   space.visible=exposure>.0001&&!(hero.ready&&visibility>=.999)
-  times.show(u,space.visible?exposure*fade:0,pilot)
+  const focus=times.show(u,space.visible?exposure*fade:0,pilot)
   if(space.visible){
    // Do not interrupt a landed illustration. Time on this path is reversible.
    const reveal=exposure*fade
-   ocean(cam.position.z,reveal);rings(cam.position.z,reveal)
+   converge(u,reveal)
+   // Keep foreground silhouettes clear of a face even at partial exposure.
+   const clearance=reveal*(1-smooth(focus/.38))
+   ocean(cam.position.z,clearance);rings(cam.position.z,clearance)
    shared.velocity.value=pilot?limit(Math.abs(pilot.v)/.48):0
    shared.seconds.value=seconds
    shared.exposure.value=exposure
@@ -440,10 +444,50 @@ export function flyStage(host,route,seed,lost){
 // Each encounter occupies an interval along the same reversible camera path.
 // Derive both the reading and the light from distance, including at zero speed.
 export function timeWindows(u){
- const index=u<2.7?0:u<6.3?1:2
- const offset=(u-[1.33,4.5,7.67][index])/[1.19,1.72,1.19][index]
+ const index=u<2.1?0:u<3.67?4:u<5.33?1:u<6.9?3:2
+ const offset=(u-[1.33,4.5,7.67,6.1,2.9][index])/[.77,.83,.77,.77,.77][index]
  const a=limit((1-Math.abs(offset))/.83)
  return {index,offset,alpha:a*a*a*(a*(6*a-15)+10)}
+}
+// A single draw call. The strands follow a contracting double spiral in
+// world space. Their shared origin stays fixed as the viewer flies past.
+function oneLight(parent,shared,route){
+ const origin=route.position(5.33)
+ const geometry=new T.BufferGeometry(),pts=[]
+ for(let arm=0;arm<54;arm++){
+  const angle=arm*2.399963
+  for(let i=0;i<160;i++)pts.push(i/160,angle,Math.sin(3.3*angle))
+ }
+ geometry.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+ const power={value:0}
+ const material=new T.ShaderMaterial({
+  uniforms:{...shared,power},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:`
+   uniform float seconds,ratio,power;
+   varying vec3 glow;
+   void main(){
+    float t=position.x,phase=position.y,z=position.z;
+    float a=phase+seconds*.12+4.*sqrt(t);
+    float radius=t*t*6.;
+    vec3 strand=vec3(cos(a),sin(a),.84*z)*radius;
+    vec4 eye=modelViewMatrix*vec4(strand,1.);
+    gl_Position=projectionMatrix*eye;
+    float w=pow(.5+.5*cos(15.*t+seconds*2.+phase),4.);
+    gl_PointSize=clamp(ratio*(8.+15.*w)/max(.25,-eye.z),1.,16.);
+    glow=mix(vec3(1.,.55,.16),vec3(.22,.55,1.),smoothstep(.06,.7,t+.16*z));
+    glow*=power*(.18+.62*w)*smoothstep(0.,.21,t)*(1.-smoothstep(.62,1.,t))*smoothstep(.1,1.,-eye.z);
+   }`,
+  fragmentShader:`varying vec3 glow;
+   void main(){vec2 d=gl_PointCoord-.5;gl_FragColor=vec4(glow,exp(-18.*dot(d,d)));}`
+ })
+ const threads=new T.Points(geometry,material)
+ threads.position.set(origin.x-.18,origin.y,origin.z)
+ threads.frustumCulled=false;threads.renderOrder=-9;threads.name='One light'
+ parent.add(threads)
+ return (u,light)=>{
+  power.value=light*smooth((.64-Math.abs(u-5.33))/.39)
+  threads.visible=power.value>.001
+ }
 }
 function threeTimes(parent,shared){
  const maps=new Map()
@@ -451,9 +495,9 @@ function threeTimes(parent,shared){
  const ready=Promise.all(['plain','sight'].map(async id=>{
   if(typeof Image==='undefined')return
   const im=new Image()
-  im.src=new URL('./art/'+id+'.webp?v='+(id==='plain'?10:9),import.meta.url).href
+  im.src=new URL('./art/'+id+'.webp?v='+(id==='plain'?11:9),import.meta.url).href
   try{await im.decode()}catch{return}
-  if(closed||id==='plain'&&im.naturalHeight!==2048)return
+  if(closed||id==='plain'&&im.naturalHeight!==3072)return
   const tex=new T.Texture(im)
   tex.needsUpdate=true
   maps.set(id,tex)
@@ -480,7 +524,8 @@ function threeTimes(parent,shared){
     if(now)coord.x+=.055;
     vec2 edge=min(coord,1.-coord);
     if(min(edge.x,edge.y)<.002)discard;
-    vec2 st=now?coord:.5*(coord+vec2(step(1.5,panel),0.));
+    float rightSide=(panel==2.||panel==4.)?1.:0.;
+    vec2 st=now?coord:vec2(.5*(coord.x+rightSide),(coord.y+1.-step(2.5,panel))/3.);
     vec3 color=texture2D(story,st).rgb;
     vec2 sky=coord*vec2(gate,1.);
     float fog=cloud(sky*6.+vec2(.1*seconds,distanceAlong));
@@ -508,14 +553,16 @@ function threeTimes(parent,shared){
   const {index,offset,alpha}=timeWindows(u)
   const map=maps.get(index===1?'sight':'plain')
   const a=map?alpha*light:0
-  caption=a>.001?{index,opacity:smooth((a-.26)/.58)}:null
+  const centre=light*smooth((.43-Math.abs(u-5.33))/.21)
+  caption=centre>.01?{index:5,opacity:centre}:a>.001?{index,opacity:smooth((a-.08)/.54)}:null
   scene.visible=a>.001
-  if(!scene.visible)return
+  if(!scene.visible)return centre
   uniforms.story.value=map
   uniforms.panel.value=index
   uniforms.weight.value=a
   uniforms.distanceAlong.value=offset
   uniforms.drift.value.set(-.036*(pilot?.x||0)-.11*(pilot?.yaw||0)+.05*offset,
    -.03*(pilot?.y||0)+.075*(pilot?.pitch||0))
+  return Math.max(a,centre)
  },dispose(){closed=true;for(const tex of maps.values())tex.dispose();maps.clear()}}
 }

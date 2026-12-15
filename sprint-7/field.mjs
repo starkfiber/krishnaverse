@@ -58,7 +58,7 @@ const fragmentShader=`
   float eyes=max(region(p,left,vec2(59.,41.),slope),region(p,right,vec2(62.,41.),slope));
   float brows=region(p,(left+right)*.5-vec2(0.,36.),vec2(150.,56.),slope);
   float lips=region(p,ask?vec2(831.,245.):vec2(702.,829.),vec2(91.,58.),slope);
-  vec3 reaction=texture2D(gesture,vec2(uv.x,.5+.5*uv.y)).rgb;
+  vec3 reaction=texture2D(gesture,vec2(uv.x,(2.+uv.y)/3.)).rgb;
   float a=max(eyes*expression.x,max(brows*(1.-eyes)*expression.y,lips*expression.z));
   return mix(base,reaction,a);
  }

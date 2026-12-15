@@ -341,7 +341,7 @@ export async function openStory(){
   cover.decode().then(()=>{loaded=true},()=>{})
   const style=document.createElement('link')
   style.rel='preload';style.as='style'
-  style.href=new URL('./pilgrimage.css?v=10',import.meta.url).href
+  style.href=new URL('./pilgrimage.css?v=11',import.meta.url).href
   document.head.append(style)
   for(const file of ['garden','hearth','orchard','offering']){
    const asset=new Image();asset.src=new URL('./art/'+file+'.webp',import.meta.url).href

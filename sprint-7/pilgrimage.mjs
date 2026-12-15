@@ -46,7 +46,7 @@ export function start(){
   frame.style.opacity='0'
   setTimeout(()=>frame.remove(),950)
  }
- let prepared=false,quiet=low.matches,active=!quiet,auto=false,stage,frameId=0,last=0,elapsed=0,alive=true,request=0
+ let prepared=false,quiet=low.matches,active=!quiet,auto=!quiet,stage,frameId=0,last=0,elapsed=0,alive=true,request=0
  const seed=crypto.getRandomValues(new Uint32Array(1))[0],walk=journey(seed)
  const craft=pilot(),pressed=new Set()
  let flying=false,readingLight=1,flightLight=0
@@ -105,7 +105,7 @@ export function start(){
  function updateButtons(){
   $('play').innerHTML=icon(active?'pause':'play')
   label('play',active?tr('Pause','இடைநிறுத்து'):tr('Resume motion','அசைவைத் தொடங்கு'))
-  $('guide').textContent=expansive?(roam?tr('Stop','நிறுத்து'):tr('∞ Roam','∞ உலா')):auto?tr('End journey','நிறுத்து'):tr('Travel with me','பயணம்')
+  $('guide').textContent=expansive?(roam?tr('Stop','நிறுத்து'):tr('∞ Roam','∞ உலா')):auto?tr('Stay here','இங்கே இரு'):tr('Travel with me','பயணம்')
   label('guide',expansive?(roam?tr('Stop roaming','உலாவை நிறுத்து'):tr('Roam through the spiral','சுருளில் உலாவுங்கள்')):$('guide').textContent)
   $('guide').setAttribute('aria-pressed',auto||roam)
   $('left').disabled=at===0;$('right').disabled=at===9
@@ -157,20 +157,21 @@ export function start(){
   history.replaceState(null,'','#beyond/'+lenses[at].id+'/'+(k?'ta':'en')+originSuffix)
  }
  function pause(){
-  pressed.clear();craft.state.throttle=craft.state.v=0;if(flying)gauges();active=false;auto=false;roam=false;last=0;cam.stop();updateButtons()
+  pressed.clear();active=false;last=0;cam.stop();updateButtons()
  }
  function go(n,walkOn=false){
   if(n<0||n>9)return
-  if(!walkOn)auto=false
-  if(flying||roam||n!==at)readingLight=0
+  if(!walkOn&&(expansive||flying||roam||!active))auto=false
   if(flying){
    flying=false;expansive=false;pressed.clear();craft.state.throttle=0
    if(active&&!low.matches)readingLight=1
    witness()
   }
   roam=false
+  $('guide').style.setProperty('--read','0%')
   from=progress;at=n;transit=0;hold=0;manual=false
-  if(quiet||!active||low.matches||Math.abs(at-progress)>3){progress=from=at}
+  if(quiet||low.matches){progress=from=at}
+  else if(!active){active=true;auto=false}
   cam.reset();translate();save();schedule()
  }
  function framePlate(){
@@ -190,6 +191,9 @@ export function start(){
   $('spine').style.setProperty('--distance',progress*100/9+'%')
   Array.from($('spine').children).forEach((dot,i)=>dot.classList.toggle('here',i===at))
  }
+ function visibleReading(){
+  return manual||progress===at||Math.abs(progress-from)>.45?at:Math.round(from)
+ }
  function schedule(){if(!frameId&&alive&&stage&&prepared&&!document.hidden&&!dialog.open)frameId=requestAnimationFrame(render)}
  let count=0,acc=0,bad=0
  function render(now){
@@ -204,6 +208,9 @@ export function start(){
     const stick={x:axis('d','a'),y:axis('s','w')}
     progress=craft.step(dt,progress,stick,cam.view)
     if(at!==Math.round(progress)){at=Math.round(progress);translate();save()}
+    if((progress===0||progress===9)&&!craft.state.v&&!craft.state.throttle){
+     go(Math.round(progress));auto=false
+    }
     paint();gauges()
    }else if(roam){
     orbit=(orbit+dt/6.5)%20
@@ -215,28 +222,33 @@ export function start(){
     transit+=dt;progress=fly(from,at,transit)
     if(Math.abs(progress-at)<.0001)progress=at
     paint()
-   }else if(auto&&(hold+=dt)>8){
-    if(at===9){pause()}else go(at+1,true)
+   }else if(auto){
+    hold+=dt
+    $('guide').style.setProperty('--read',Math.min(100,hold*12.5)+'%')
+    if(hold>=8){
+     hold=0
+     if(at===9){auto=false;pause()}else go(at+1,true)
+    }
    }
    if(dt>0){count++;acc+=dt;bad+=Number(dt>.047)}
    if(count>=90){
     if(review){probe.hidden=false;probe.textContent=(count/acc).toFixed(1)+' fps · '+stage.stats().calls+' draws'}
     if(bad>25){
      if(!level){stage.lower();level=1}
-     else if(++level>2){fallback();return}
+     else level=2
     }
     count=0;acc=0;bad=0
    }
   }
   // Let the illustration settle into the reading, including after a direct landing.
-  flightLight=active?limit(flightLight+(flying?dt:-dt)/1.18):Number(flying)
+  flightLight=active?limit(flightLight+(flying?dt:-dt)/1.18):flightLight
   craft.state.fade=flightLight**2*(3-2*flightLight)
-  if(!flying)craft.state.v*=Math.exp(-6*dt)
+  if(active&&!flying)craft.state.v*=Math.exp(-6*dt)
   if(expansive)readingLight=0
   else if(flightLight>0)readingLight=1
-  else if(low.matches||!active)readingLight=1
-  else readingLight=Math.min(1,readingLight+dt/.72)
-  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive,pilotView(),at,readingLight);witness()}catch{fallback();return}
+  else if(low.matches)readingLight=1
+  else if(active)readingLight=Math.min(1,readingLight+dt/.72)
+  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive,pilotView(),visibleReading(),readingLight);witness()}catch{fallback();return}
   if(!stage)return
   uncover()
   $('plate').style.visibility=progress>=.61&&progress<=8.39?'hidden':'visible'
@@ -248,7 +260,7 @@ export function start(){
   request++;pause();cancelAnimationFrame(frameId);frameId=0
   prepared=false;stage?.dispose();stage=null;quiet=true;probe.hidden=true
   $('plate').style.visibility='visible'
-  flightLight=0;flying=false;craft.reset();expansive=false;manual=false;progress=at;translate()
+  flightLight=0;flying=auto=roam=false;craft.reset();expansive=false;manual=false;progress=at;translate()
  }
  async function load(){
   if(quiet){launchOnce=false;fallback();return}
@@ -286,6 +298,18 @@ export function start(){
     if(i===at)b.setAttribute('aria-current','step')
     b.onclick=()=>choose(i);piece.append(b)
   })
+  const heading=document.createElement('h3')
+  heading.textContent=tr('Within the vision','திருக்காட்சியின் ஆழத்தில்')
+  piece.append(heading)
+  for(const [id,ref,en,ta] of [
+   [4,'11.15','Arjuna recognises the gods he knows. What astonishes him is where he sees them. Even Brahmā on his lotus is here, within Krishna.','அர்ஜுனனுக்குத் தெரிந்த தேவர்கள்தான். அவர்களைக் காணும் இடமே வியப்பு. தாமரையில் அமர்ந்த பிரம்மனும் கண்ணனின் திருமேனிக்குள் இருக்கிறார்.'],
+   [5,'10.42','Think of all the light in all the worlds. Krishna tells Arjuna that a single part of him sustains this whole universe. What could a pair of eyes ever take in?','எல்லா உலகங்களின் ஒளியையும் நினைத்துப் பார். தம் ஓர் அம்சத்தால் இந்தப் பிரபஞ்சம் முழுவதையும் தாங்குவதாகக் கண்ணன் சொல்கிறார். இரு கண்களால் எவ்வளவு காண முடியும்?'],
+   [3,'10.20','The vision comes close enough to hear a heartbeat. When someone you find difficult speaks today, listen for a moment longer. Krishna is there too.','இதயத்துடிப்பு கேட்கும் அளவுக்குக் காட்சி நெருங்குகிறது. இன்று உனக்குப் பிடிக்காதவர் பேசும்போது இன்னும் ஒரு கணம் கேட்டுப் பார். அங்கும் கண்ணன் இருக்கிறார்.']
+  ]){
+   const text=document.createElement('p'),a=document.createElement('a')
+   text.textContent=tr(en,ta);a.textContent=moments[id][0][k]+' ↗'
+   a.href='/krishnaverse#gita/'+ref+'/'+(k?'ta':'en');piece.append(a,text)
+  }
  }
  async function read(){
   const item=lenses[at],index=at
@@ -317,12 +341,15 @@ export function start(){
  const moments=[
   [['Past','கடந்த காலம்'],['Across the Yamunā, a father carries Krishna.','கண்ணனைத் தலையில் சுமந்து யமுனையைக் கடக்கிறார் வசுதேவர்.']],
   [['Present','நிகழ்காலம்'],['Arjuna sees all worlds gathered in Krishna.','கண்ணனின் திருவுருவில் எல்லா உலகங்களையும் காண்கிறான் அர்ஜுனன்.']],
-  [['Future','எதிர்காலம்'],['In the shade of a tree you planted, a child hears the Gītā.','நீ நட்ட மரத்தின் நிழலில் ஒரு குழந்தை கீதையைக் கேட்கிறது.']]
+  [['Future','எதிர்காலம்'],['In the shade of a tree you planted, a child hears the Gītā.','நீ நட்ட மரத்தின் நிழலில் ஒரு குழந்தை கீதையைக் கேட்கிறது.']],
+  [['Ātman · Gītā 10.20','ஆத்மா · கீதை 10.20'],['Krishna dwells in the heart of every being.','ஒவ்வோர் உயிரின் உள்ளத்திலும் கண்ணன் உறைகிறார்.']],
+  [['Devas · Gītā 11.15','தேவர்கள் · கீதை 11.15'],['Arjuna sees the gods together, and Brahmā seated on a lotus.','தேவர்களையும் தாமரையில் அமர்ந்த பிரம்மனையும் ஒன்றாகக் காண்கிறான் அர்ஜுனன்.']],
+  [['One light · Gītā 10.42','ஒரே ஒளி · கீதை 10.42'],['Imagine countless universes meeting in one point of light.','எண்ணற்ற அண்டங்கள் ஓர் ஒளிப்புள்ளியில் கூடுவதைக் கற்பனை செய்.']]
  ]
  const witnessBox=$('witness')
  let prior=''
  function witness(){
-  const cue=flying?stage.caption():null
+  const cue=flying&&stage?stage.caption():null
   const key=cue?cue.index+'-'+k:''
   if(key!==prior){
    prior=key
@@ -330,8 +357,8 @@ export function start(){
    witnessBox.firstChild.textContent=row?row[0][k]:''
    witnessBox.lastChild.textContent=row?row[1][k]:''
   }
-  $('instructions').style.opacity=cue?Math.max(0,1-cue.opacity*3):1
-  witnessBox.style.opacity=cue?Math.max(0,(cue.opacity-.34)/.66):0
+  $('instructions').style.opacity=limit(1-Math.min(progress,9-progress)*1.45)
+  witnessBox.style.opacity=cue?cue.opacity:0
  }
  function gauges(){
   const d=craft.state.throttle
@@ -361,12 +388,16 @@ export function start(){
   if(expansive)flightLight=1
   flying=active=manual=expansive=true;auto=roam=false;craft.reset();cam.reset()
   helmLabels()
-  power(progress>8.7?-.5:.5);updateButtons();schedule();$('thrust').focus({preventScroll:true})
+  power(progress>8.7?-.34:.34);updateButtons();schedule();$('thrust').focus({preventScroll:true})
  }
  $('land').onclick=land
  $('reverse').onclick=()=>power(craft.state.throttle-.25)
  $('ahead').onclick=()=>power(craft.state.throttle+.25)
- $('thrust').onclick=()=>power(craft.state.throttle?0:progress>8.8?-.5:.5)
+ let cruise=.34
+ $('thrust').onclick=()=>{
+  if(craft.state.throttle){cruise=craft.state.throttle;power(0)}
+  else power(progress>=8.99?-Math.abs(cruise):progress<=.01?Math.abs(cruise):cruise)
+ }
  window.addEventListener('keyup',e=>pressed.delete(e.key.toLowerCase()))
  window.addEventListener('blur',()=>pressed.clear())
  $('immerse').onclick=()=>{
@@ -376,17 +407,26 @@ export function start(){
   else if(!expansive&&manual)go(at)
   updateButtons();schedule()
  }
- $('play').onclick=()=>{if(active)pause();else{active=true;updateButtons();schedule()}}
+ $('play').onclick=()=>{
+  if(active){pause();return}
+  active=true
+  if(!expansive&&!auto&&!manual){
+   auto=true
+   if(at===9&&progress===9)go(0,true)
+  }
+  updateButtons();schedule()
+ }
  function beginRoam(){
   orbit=glideStart(progress,progress===9?-1:progress===0?1:dir)
   active=true;auto=false;roam=true;manual=true
  }
  $('guide').onclick=()=>{
-  if(auto||roam){pause();return}
+  if(auto||roam){
+   auto=roam=false;hold=0;updateButtons();return
+  }
   if(expansive)beginRoam()
   else{
    active=true
-   if(at===9)progress=0
    go(at===9?0:at,true);auto=true
   }
   updateButtons();schedule()
@@ -447,7 +487,7 @@ export function start(){
   if(!alive||!stage)return
   stage.resize()
   if(!prepared||document.hidden)return
-  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive,pilotView(),at,readingLight)}
+  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive,pilotView(),visibleReading(),readingLight)}
   catch{fallback()}
  }).observe($('gl'))
  translate();load()

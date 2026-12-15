@@ -76,8 +76,8 @@ function mesh(parent,geometry,mat){
 export async function create(container,onLoss){
  const images=await Promise.all(art.map(async url=>{const im=new Image();im.src=url;await im.decode();return im}))
  const alternate=new Image()
- alternate.src=new URL('./art/plain.webp?v=10',import.meta.url).href
- try{await alternate.decode();if(alternate.naturalHeight===2048)images.push(alternate)}catch{/* use the open expressions */}
+ alternate.src=new URL('./art/plain.webp?v=11',import.meta.url).href
+ try{await alternate.decode();if(alternate.naturalHeight===3072)images.push(alternate)}catch{/* use the open expressions */}
  const textures=images.map(im=>{const tex=new T.Texture(im);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;return tex})
  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power',alpha:false})
  const canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(36,1,.1,80)

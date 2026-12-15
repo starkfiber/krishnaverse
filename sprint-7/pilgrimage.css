@@ -225,3 +225,7 @@ html[lang=ta] #witness b{letter-spacing:.04em}
 }
 @media(max-width:680px){#witness{bottom:218px;font-size:19px}}
 @media(max-height:500px){#witness{bottom:137px;font-size:16px}#witness b{font-size:10px;line-height:1.4}}
+#guide[aria-pressed=true]{background:linear-gradient(90deg,#ffc66636 var(--read,0%),transparent 0),#05132f66}
+.expansive #guide[aria-pressed=true]{background:#05132f66}
+#body h3{margin:1.6em 0 1em;font:normal 1.6em var(--serif);color:var(--gold)}
+#witness span{display:block;max-width:38em;margin:auto;text-wrap:balance}

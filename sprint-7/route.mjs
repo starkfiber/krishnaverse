@@ -23,7 +23,7 @@ export function journey(seed){
 }
 export function smooth(u){u=limit(u);return u*u*(3-2*u)}
 export function fly(from,to,elapsed){
- const end=1.95+.20*Math.abs(to-from)
+ const end=2+.60*Math.abs(to-from)
  return from+(to-from)*smooth(elapsed/end)
 }
 
