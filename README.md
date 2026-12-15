@@ -34,9 +34,14 @@ Open the lotus beside the title to change journeys. Choose **தமிழ்** t
 
 ## Through Arjuna’s eyes
 
-In [The Gift of Sight](https://starkfiber.my/krishnaverse#darshan/request/en), watch Arjuna bow and Krishna lift his hand. Drag gently to change your view of the bronze figures. Choose **View painting** to see the original artwork, or **Fly** to follow the light from the chariot into the vision.
+In [The Gift of Sight](https://starkfiber.my/krishnaverse#darshan/request/en), notice the space between a question and its answer. Arjuna looks up. At [11.8](https://starkfiber.my/krishnaverse#darshan/sight/en), Krishna meets his eyes. The camera returns to the chariot as light gathers between them.
 
-The [opening scene](sprint-7/field.mjs) uses Three.js geometry and joint animation. The [scene test](sprint-7/tests/tableau.test.mjs) checks both gestures, the geometry budget and repeatable movement when you rewind. The next visual work is on faces, fabric and contact shadows.
+[![Two close-ups from the exchange, with Arjuna above and Krishna below](sprint-7/art/conversation.webp)](https://starkfiber.my/krishnaverse#darshan/request/en)
+
+Choose **Fly into the vision**. Steer towards the blue sunrise near Worlds or follow the light to the rings near Senses & mind. Brake, then enter the nearest reading. Choose **Still** to follow the same eight passages without camera motion.
+
+The [opening](sprint-7/field.mjs) uses original illustrations, two AI-generated close-ups, moving light and camera framing. The [flight](sprint-7/flight.mjs) uses real-time 3D geometry, atmospheric shading and starlight. [Framing tests](sprint-7/tests/tableau.test.mjs) check the cuts, image boundaries and verse links across phone and desktop layouts.
+
 
 
 <div align="center">
