@@ -67,11 +67,11 @@ for(let n=0;n<=9000;n++){
  const u=n/1000,a=timeWindows(u),b=timeWindows(9-u)
  assert(a.alpha>=0&&a.alpha<=1)
  close(a.alpha,b.alpha)
- assert(Math.abs(a.alpha-prev)<.002)
+ assert(Math.abs(a.alpha-prev)<.004)
  prev=a.alpha
 }
-for(const [index,u] of [1.33,4.5,7.67].entries()){
+for(const [index,u] of [1.33,4.5,7.67,6.1,2.9].entries()){
  assert.deepEqual(timeWindows(u),{index,offset:0,alpha:1})
 }
-for(const u of [0,2.7,6.3,9])close(timeWindows(u).alpha,0)
+for(const u of [0,2.1,3.67,5.33,6.9,9])close(timeWindows(u).alpha,0)
 console.log('PASS soft cuts, portrait cues, pinned silk and reversible visions')
