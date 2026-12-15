@@ -56,3 +56,9 @@ The 1536 × 3072 version of `plain.webp` keeps the expression and time panels ab
 The 1536 × 4096 edition of `plain.webp` retains the first three rows. Two new original AI-generated illustrations follow the same man from a clenched fist to an offer of drinking water. They accompany reflections on 16.21 and 16.2. The story, the dispersing star at 2.20 and the prayer at 18.66 are interpretations for this journey. The verse links lead to the reader separately.
 
 - plain.webp (1853928 bytes)  `f085ea703cef1e66b69e1b4db51845cccad06dbe81a72692703c826ca4bbe7e3`
+
+### Book One and the four ages
+
+IK · Infinite Krishna authorised publication of the 110 Tamil commentaries and English synopses from Ilangkural, Book One. The reader preserves printed page references, with PDF text reordered into Unicode Tamil. The English verse at 8.7 remains a separately labelled adaptation. The companion Gītā references are editorial pairings.
+
+The four original AI-generated illustrations in `sacred-time/illumination.mjs` depict meditation, an offering, a temple lamp and a grandmother singing with a child. These scenes illustrate the readings.
