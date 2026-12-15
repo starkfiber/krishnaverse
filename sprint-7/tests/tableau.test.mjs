@@ -64,14 +64,36 @@ const moduleUrl='data:text/javascript;base64,'+Buffer.from('const limit=x=>Math.
 const {timeWindows}=await import(moduleUrl)
 let prev=0
 for(let n=0;n<=9000;n++){
- const u=n/1000,a=timeWindows(u),b=timeWindows(9-u)
+ const u=n/1000,a=timeWindows(u),b=timeWindows(9.9-u)
  assert(a.alpha>=0&&a.alpha<=1)
- close(a.alpha,b.alpha)
- assert(Math.abs(a.alpha-prev)<.004)
+ if(n>=900)close(a.alpha,b.alpha)
+ assert(Math.abs(a.alpha-prev)<.006)
  prev=a.alpha
 }
-for(const [index,u] of [1.33,4.5,7.67,6.1,2.9].entries()){
+for(const [index,u] of [.9,5.4,8.1,7.2,4.5,6.3,1.8,2.7,3.6,9].entries()){
  assert.deepEqual(timeWindows(u),{index,offset:0,alpha:1})
 }
-for(const u of [0,2.1,3.67,5.33,6.9,9])close(timeWindows(u).alpha,0)
+for(const u of [0,.45,1.35,2.25,3.15,4.05,4.95,5.85,6.75,7.65,8.55])close(timeWindows(u).alpha,0)
 console.log('PASS soft cuts, portrait cues, pinned silk and reversible visions')
+
+for(const who of ['Krishna','Arjuna'])for(const view of ['portrait','chariot']){
+ const face=scene.getObjectByName(who+' · '+view)
+ const g=face.geometry
+ g.computeBoundingBox()
+ assert(g.boundingBox.max.z-g.boundingBox.min.z>(view==='portrait'?300:100))
+ for(const attr of Object.values(g.attributes))assert(attr.array.every(Number.isFinite))
+ const t=view==='chariot'?2:who==='Krishna'?12:7
+ stage.frame(t,camera,0,0,1)
+ assert(face.visible)
+ const before=face.material.uniforms.motion.value.clone()
+ stage.frame(t+.3,camera,0,0,1)
+ assert(before.distanceTo(face.material.uniforms.motion.value)>.001)
+ stage.frame(29,camera,0,0,1)
+ assert(!face.visible)
+}
+const journey=readFileSync(new URL('../pilgrimage.mjs',import.meta.url),'utf8')
+for(const ref of ['4.7','16.21','16.2','2.20','11.15','11.13','10.42','10.20','7.26','18.66']){
+ assert(refs.some(r=>r.ref===ref&&r.sa&&r.en))
+ assert(journey.includes('Gītā '+ref+"'")&&journey.includes('கீதை '+ref+"'"))
+}
+console.log('PASS four articulated head meshes and ten bilingual flight references')
