@@ -37,3 +37,41 @@ for(const ref of ['2.47','2.48','3.19']){
  assert(row.sa && row.en && row.url==='https://en.wikisource.org/w/index.php?oldid='+row.rev)
 }
 console.log('PASS portrait framing, reverse angles, seeking and speaker references',count)
+
+import {performanceAt} from '../field.mjs'
+for(const cut of [4.75,9,14.8]){
+ const before=performanceAt(cut-.00000001),after=performanceAt(cut)
+ close(before.blend,.5)
+ close(after.blend,.5)
+ assert.equal(after.lids+after.mouth+after.brow,0)
+}
+for(const time of [7,12]){
+ const g=performanceAt(time)
+ assert.equal(g.lids,1)
+ assert(g.mouth>.9)
+ stage.frame(time,camera,0,0,1)
+ const cloth=scene.getObjectByName('Embroidered silk')
+ assert(cloth.visible)
+ const vertices=cloth.geometry.attributes.position
+ const start=vertices.array.slice()
+ for(let i=1;i<=18;i++)stage.frame(time+i/60,camera,0,0,1)
+ assert.deepEqual(vertices.array.slice(0,51),start.slice(0,51))
+ assert.notDeepEqual(vertices.array,start)
+ assert(vertices.array.every(Number.isFinite))
+}
+const flight=readFileSync(new URL('../flight.mjs',import.meta.url),'utf8')
+const moduleUrl='data:text/javascript;base64,'+Buffer.from('const limit=x=>Math.max(0,Math.min(x,1))\n'+flight.slice(flight.indexOf('export function timeWindows'),flight.indexOf('function threeTimes'))).toString('base64')
+const {timeWindows}=await import(moduleUrl)
+let prev=0
+for(let n=0;n<=9000;n++){
+ const u=n/1000,a=timeWindows(u),b=timeWindows(9-u)
+ assert(a.alpha>=0&&a.alpha<=1)
+ close(a.alpha,b.alpha)
+ assert(Math.abs(a.alpha-prev)<.002)
+ prev=a.alpha
+}
+for(const [index,u] of [1.33,4.5,7.67].entries()){
+ assert.deepEqual(timeWindows(u),{index,offset:0,alpha:1})
+}
+for(const u of [0,2.7,6.3,9])close(timeWindows(u).alpha,0)
+console.log('PASS soft cuts, portrait cues, pinned silk and reversible visions')
