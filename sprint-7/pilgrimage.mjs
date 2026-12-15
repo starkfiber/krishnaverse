@@ -37,6 +37,15 @@ export function start(){
  const source=beats.find(b=>b.id===origin)?.id
  let launchOnce=entry==='fly'&&!!source&&!low.matches
  const originSuffix=source?'/from/'+source:''
+ let bridge=document.getElementById('threshold')
+ function uncover(){
+  if(!bridge)return
+  const frame=bridge;bridge=null
+  if(low.matches){frame.remove();return}
+  frame.style.transition='opacity 850ms ease-in-out'
+  frame.style.opacity='0'
+  setTimeout(()=>frame.remove(),950)
+ }
  let prepared=false,quiet=low.matches,active=!quiet,auto=false,stage,frameId=0,last=0,elapsed=0,alive=true,request=0
  const seed=crypto.getRandomValues(new Uint32Array(1))[0],walk=journey(seed)
  const craft=pilot(),pressed=new Set()
@@ -218,11 +227,13 @@ export function start(){
   else readingLight=Math.min(1,readingLight+dt/.72)
   try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive,flying?craft.state:null,at,readingLight)}catch{fallback();return}
   if(!stage)return
+  uncover()
   $('plate').style.visibility=progress>=.61&&progress<=8.39?'hidden':'visible'
   frameId=0
   if(active||moving)schedule();else last=0
  }
  function fallback(){
+  uncover()
   request++;pause();cancelAnimationFrame(frameId);frameId=0
   prepared=false;stage?.dispose();stage=null;quiet=true;probe.hidden=true
   $('plate').style.visibility='visible'

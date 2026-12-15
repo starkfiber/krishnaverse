@@ -273,13 +273,17 @@ export function flyStage(host,route,seed,lost){
   // The angle remains steady in free flight rather than pumping at each stop.
   const fov=(portrait?58:48)+(pilot||expansive?0:crossing*4+weights[2]*2.5-weights[8]*2.5)
   cam.fov=fov/(1+(view.zoom-1)*.6)
-  if(pilot)cam.fov+=Math.abs(pilot.v)*16
+  if(pilot){
+   const speed=limit(Math.abs(pilot.v)/.48)
+   cam.fov+=8*smooth(speed)
+  }
   cam.updateProjectionMatrix()
   cam.lookAt(at.x-dx*.21,at.y-dy*.2-(expansive?.06:portrait?.36:.32),at.z)
   if(pilot){
    cam.position.set(at.x+pilot.x,at.y+pilot.y,at.z+4.78)
    cam.lookAt(at.x+pilot.x*.32+pilot.yaw*2,at.y+pilot.y*.32-pilot.pitch*2,at.z)
-   cam.rotateZ(-pilot.yaw*.1)
+   // Bank into the curve with the same damped input used by the pilot.
+   cam.rotateZ(-pilot.yaw*.105+Math.sin(u*Math.PI*.5)*pilot.v*.055)
   }
   cam.updateMatrixWorld()
   // Nothing from the other readings should surface while crossing them.

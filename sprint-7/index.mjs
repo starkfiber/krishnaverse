@@ -40,7 +40,7 @@ export async function openStory(){
  if(!lang)try{lang=localStorage.getItem('kv7.language')}catch{}
  let k=Number(lang==='ta'), quiet=reduced.matches, at=beats[first.index].start, playing=false
  const clock=createClock(frame)
- let visible=true, alive=true, loading=0, stage=null
+ let sculpture=true,visible=true, alive=true, loading=0, stage=null
  let lastBeat=-1, lastSecond=-1, lastStill=-1, dialogVersion=0, failed=false
  let dx=0,dy=0,scale=1, take=0,peak=0,calls=0,frames=0,ready=0,slow=0
  const gaps=[],owner=new AbortController(),$=id=>document.getElementById(id)
@@ -60,6 +60,7 @@ export async function openStory(){
      <button id="chapters">${icon('list')}<span id="chapterName"></span></button>
     </div>
    </nav>
+   <button id="medium" hidden></button>
    <div id="tiltStatus" role="status"></div>
    <section id="story">
     <div id="words" aria-live="polite" aria-atomic="true">
@@ -119,10 +120,17 @@ export async function openStory(){
   $('previous').disabled=at===0
   $('next').disabled=end
  }
+ function medium(){
+  $('medium').hidden=!stage||quiet||at>=21
+  $('medium').textContent=sculpture?tr('View painting','ஓவியம்'):tr('View sculpture','சிற்பம்')
+ }
+ on($('medium'),'click',()=>{
+  sculpture=!sculpture;stage?.sculpt(sculpture);medium()
+ })
  function update(force=false){
   const i=beatAt(at),b=beats[i], end=at===duration
   if(force||lastBeat!==i){
-   lastBeat=i
+   lastBeat=i;medium()
    document.querySelector('h1').textContent=b.title[k]
    $('line').textContent=b.line[k]
    field.ariaLabel=b.description[k]
@@ -142,7 +150,7 @@ export async function openStory(){
   }
   const tick=Math.floor(at)
   if(force||lastSecond!==tick){
-   lastSecond=tick
+   lastSecond=tick;medium()
    $('time').textContent=timecode(tick)+' / 1:15'
    seek.value=tick;seek.setAttribute('aria-valuetext',timecode(tick)+' · '+b.title[k])
    $('previous').disabled=at===0;$('next').disabled=end
@@ -237,7 +245,7 @@ export async function openStory(){
    if(token!==loading)return
    const next=await module.create($('set'),noGL)
    if(token!==loading){next.dispose();return}
-   stage=next;stage.mount();draw()
+   stage=next;stage.mount();stage.sculpt(sculpture);medium();draw()
    if(stage){$('tilt').hidden=false;media.hidden=true;ready=Math.round(performance.now());failed=false}
   }catch{if(token===loading)noGL()}
  }
@@ -337,6 +345,15 @@ export async function openStory(){
   const cover=new Image()
   cover.alt='';cover.src=new URL('./art/immensity.png',import.meta.url).href
   cover.id='threshold';document.body.append(cover)
+  let loaded=false
+  cover.decode().then(()=>{loaded=true},()=>{})
+  const style=document.createElement('link')
+  style.rel='preload';style.as='style'
+  style.href=new URL('./pilgrimage.css',import.meta.url).href
+  document.head.append(style)
+  for(const file of ['garden','hearth','orchard','offering']){
+   const asset=new Image();asset.src=new URL('./art/'+file+'.webp',import.meta.url).href
+  }
   const main=document.querySelector('main')
   main.inert=true
   const start=performance.now()
@@ -354,13 +371,18 @@ export async function openStory(){
    if(!departing)return
    if(location.hash!==original){cancel();return}
    if(!alive||!stage||quiet||document.hidden||reduced.matches||dialog.open){cancel();return}
-   const f=clamp((now-start)/2450,0,1),smooth=f*f*(3-2*f)
+   const f=clamp((now-start)/2850,0,1),smooth=f*f*f*(10+f*(-15+6*f))
    try{stage.depart(smooth)}catch{cancel();noGL();return}
    const blend=clamp((smooth-.39)/.56,0,1)
-   cover.style.opacity=blend
-   main.style.opacity=1-blend
+   cover.style.opacity=loaded?blend:0
    if(f<1){requestAnimationFrame(travel);return}
    window.removeEventListener('keydown',cancel,true)
+   // Keep a decoded frame above the router until the flight renderer has drawn.
+   if(loaded){
+    cover.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;pointer-events:none;z-index:999;opacity:1'
+    document.documentElement.append(cover)
+    setTimeout(()=>cover.remove(),6500)
+   }
    dispose();history.pushState(null,'',target)
    window.dispatchEvent(new Event('kv:take-flight'))
   }

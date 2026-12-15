@@ -151,5 +151,5 @@ export async function create(container,onLoss){
   container.append(canvas);ro.observe(container);resize()
  }
  function depart(amount){u.departure.value=clamp(amount,0,1);render(at)}
- return {mount,render,depart,adjust,dispose,metrics,levelDown,loss:()=>renderer.forceContextLoss()}
+ return {sculpt(value){place.sculpt(value);render(at)},mount,render,depart,adjust,dispose,metrics,levelDown,loss:()=>renderer.forceContextLoss()}
 }
