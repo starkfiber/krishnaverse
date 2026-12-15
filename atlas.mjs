@@ -1,0 +1,25 @@
+const sacred=()=>/^#chakra(?:\/|$)/.test(location.hash)
+const app=()=>sacred()?'time':/^#beyond(?:\/|$)/.test(location.hash)?'flight':'reader'
+let first=app()
+const routing=e=>{if(first!==app()){e.stopImmediatePropagation();location.reload()}}
+addEventListener('hashchange',routing,true)
+addEventListener('popstate',routing,true)
+if(first==='reader'){
+ import('./sprint-7/entry.mjs')
+ window.addEventListener('kv:take-flight',()=>{
+  if(app()!=='flight')return
+  first='flight'
+  openView()
+ },{once:true})
+}else openView()
+function openView(){
+ const previous=document.querySelector('link[rel=stylesheet]:not([href$="sections.css"])')
+ const sheet=document.createElement('link')
+ sheet.rel='stylesheet';sheet.href=first==='time'?'/krishnaverse/sacred-time/style.css':'/krishnaverse/sprint-7/pilgrimage.css'
+ const ready=new Promise((ok,fail)=>{sheet.onload=ok;sheet.onerror=fail})
+ document.head.append(sheet)
+ Promise.all([ready,first==='time'?import('./sacred-time/app.mjs'):import('./sprint-7/pilgrimage.mjs')]).then(([,m])=>{previous?.remove();m.start()}).catch(e=>{
+  console.error(e)
+  document.body.innerHTML='<a href="#explore">Return to Krishnaverse · திரும்புக</a>'
+ })
+}
