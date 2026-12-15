@@ -1,0 +1,399 @@
+import {sectionChooser} from '../sections.mjs'
+import {studies} from './motifs.mjs'
+import {beats} from './story.mjs'
+import {motion} from '../motion.mjs'
+import {lenses} from './lenses.mjs'
+import {journey,parse,limit,fly,path,glide,glideStart,pilot} from './route.mjs'
+const low=matchMedia('(prefers-reduced-motion: reduce)')
+const $=id=>document.getElementById(id)
+const titles={
+ back:'M21 12H4 M11 5L4 12L11 19',
+ left:'M15 5L8 12L15 19',right:'M9 5L16 12L9 19',
+ close:'M5 5L19 19M5 19L19 5',play:'M7 4L20 12L7 20Z',pause:'M8 5V19M16 5V19',
+ tilt:'M8 2L21 7L15 22L2 17Z M9 17L11 18',book:'M12 6Q7 3 2 5V18Q7 16 12 20Q17 16 22 18V5Q17 3 12 6V20',
+ immerse:'M3 9V4H9 M15 4H21V9 M21 15V20H15 M9 20H3V15',restore:'M9 4V9H3 M21 9H15V4 M15 20V15H21 M3 15H9V20',
+ moon:'M21 14A9 9 0 0 1 10 3A9 9 0 0 0 21 14Z',
+ plus:'M5 12H19M12 5V19',minus:'M5 12H19',reset:'M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15 M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+ crown:'M12 21C7 17 6 10 12 2C18 10 17 17 12 21ZM12 21Q2 21 2 8Q5 8 8 11M12 21Q22 21 22 8Q19 8 16 11'
+}
+const icon=id=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${titles[id]}"/></svg>`
+const button=id=>`<button id="${id}">${icon(id)}</button>`
+const art=i=>new URL('./art/'+(i===0?'immensity.png':i===9?'flute.png':studies[i][0]+'.webp'),import.meta.url).href
+const labels=[
+ ['A traveller before the cosmic form of Krishna','கண்ணனின் பேருருவம் முன் ஒரு பயணி'],
+ ['Jasmine in bud, bloom and decline','மல்லிகை மொட்டு, மலர், வாடிய பூ'],
+ ['A drop of water cradling small worlds','சிறு உலகங்களைத் தாங்கும் நீர்த்துளி'],
+ ['A flame dances beneath an earthen vessel','மண்பானையின் கீழே ஆடும் சுடர்'],
+ ['A sparrow perched in the sunlight','வெயிலில் கிளை மீது ஒரு குருவி'],
+ ['A single lamp in a stone temple','கற்கோயிலில் ஒரு தீபம்'],
+ ['A mango sapling in damp soil','ஈர மண்ணில் ஒரு மாங்கன்று'],
+ ['A sailboat at sea before a storm','புயலுக்கு முன் கடலில் ஒரு பாய்மரப் படகு'],
+ ['Two friends watching the evening sky','அந்தி வானத்தைப் பார்க்கும் இரு நண்பர்கள்'],
+ ['Krishna looks up from his flute','குழலூதும் கண்ணனின் பார்வை']
+]
+export function start(){
+ let {at,k}=parse(location.hash)
+ const [,,,entry,origin]=location.hash.split('/')
+ const source=beats.find(b=>b.id===origin)?.id
+ let launchOnce=entry==='fly'&&!!source&&!low.matches
+ const originSuffix=source?'/from/'+source:''
+ let prepared=false,quiet=low.matches,active=!quiet,auto=false,stage,frameId=0,last=0,elapsed=0,alive=true,request=0
+ const seed=crypto.getRandomValues(new Uint32Array(1))[0],walk=journey(seed)
+ const craft=pilot(),pressed=new Set()
+ let flying=false,readingLight=1
+ let expansive=false,roam=false,orbit=0,dir=1
+ let progress=at,from=at,transit=0,hold=0,version=0,lastPhoto=-1,manual=false,level=0
+ const tr=(a,b)=>k?b:a
+ const label=(id,v)=>{$(id).setAttribute('aria-label',v);$(id).title=v}
+ document.body.innerHTML=`
+ <main>
+  <div id="cosmos" role="img"><img id="plate" alt="" draggable="false"><div id="gl"></div></div>
+  <header>
+   <div class="kvTrail"><a id="back" href="#darshan/universe/en">${icon('back')}<span></span></a>
+    <button id="sectionsButton" class="kvBrand kvIcon"><img src="/krishnaverse/lotus.svg" alt=""></button></div>
+   <div><button id="lang"></button>${button('moon')}${button('tilt')}</div>
+  </header>
+  <div id="probe" hidden></div>
+  <aside id="zoom">${button('plus')}${button('reset')}${button('minus')}</aside>
+  <button id="launch"></button>
+  <div id="helm" hidden>
+   <button id="land"></button>
+   <div id="engine"><button id="reverse">−</button><button id="thrust"></button><button id="ahead">+</button></div>
+   <div id="instructions"></div>
+  </div>
+  <div id="tip" role="status"></div>
+  <section id="deck">
+   <div id="caption" aria-live="polite" aria-atomic="true">
+    <button id="passage">${icon('book')}<span></span></button>
+    <h1></h1>
+    <p id="line"></p>
+    <button id="practice" aria-haspopup="dialog"><span></span><b aria-hidden="true">→</b></button>
+   </div>
+   <div id="choice"><button id="follow"></button><a id="home" href="#darshan/consolation/en"></a></div>
+   <div id="timeline">
+    <div id="spine"></div>
+    <input id="travel" type="range" min="0" max="9000" step="1">
+   </div>
+   <footer>
+    <div id="move">${button('left')}${button('play')}${button('right')}</div>
+    <button id="guide"></button>
+    ${button('immerse')}
+    <button id="index">${icon('crown')}<span></span><b></b></button>
+   </footer>
+  </section>
+  <dialog aria-labelledby="title"><div class="bar"><h2 id="title"></h2>${button('close')}</div><div id="body"></div></dialog>
+ </main>`
+ const dialog=document.querySelector('dialog'),probe=$('probe')
+ const review=location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('review')
+ const q=(sel)=>document.querySelector(sel)
+ const cam=motion($('cosmos'),schedule,state=>{
+  $('tilt').setAttribute('aria-pressed',state==='on')
+  $('tip').textContent=state==='missing'?tr('Tilt unavailable. Drag to look around.','சாய்வு கிடைக்கவில்லை. இழுத்துப் பாருங்கள்.'):state==='wait'?tr('Tilt your phone gently','மெதுவாகச் சாயுங்கள்'):state==='on'?tr('Tilt on · Tap again to stop','சாய்வு இயங்குகிறது · நிறுத்த மீண்டும் தொடுக'):''
+ },(x,y)=>{if(flying){land();return}if(Math.abs(x)<.65&&Math.abs(y)<.7)read();else go(at+(x<0?-1:1))},{hover:()=>!flying&&active&&!low.matches&&!quiet})
+ $('spine').innerHTML=lenses.map((l,i)=>`<i style="left:${i/9*100}%"></i>`).join('')
+ function updateButtons(){
+  $('play').innerHTML=icon(active?'pause':'play')
+  label('play',active?tr('Pause','இடைநிறுத்து'):tr('Resume motion','அசைவைத் தொடங்கு'))
+  $('guide').textContent=expansive?(roam?tr('Stop','நிறுத்து'):tr('∞ Roam','∞ உலா')):auto?tr('End journey','நிறுத்து'):tr('Travel with me','பயணம்')
+  label('guide',expansive?(roam?tr('Stop roaming','உலாவை நிறுத்து'):tr('Roam through the spiral','சுருளில் உலாவுங்கள்')):$('guide').textContent)
+  $('guide').setAttribute('aria-pressed',auto||roam)
+  $('left').disabled=at===0;$('right').disabled=at===9
+  label('immerse',expansive?tr('Show words','வரிகளைக் காட்டு'):tr('Hide words','வரிகளை மறை'))
+  $('immerse').innerHTML=icon(expansive?'restore':'immerse')
+  $('immerse').setAttribute('aria-pressed',expansive)
+  $('cosmos').ariaLabel=expansive?tr('Star path','விண்மீன் பாதை')+' · '+lenses[at].name[k]:quiet?lenses[at].line[k]:labels[at][k]
+  document.body.classList.toggle('expansive',expansive)
+  $('moon').setAttribute('aria-pressed',quiet)
+  for(const el of ['zoom','tilt','guide','play'])$(el).hidden=quiet
+  $('launch').disabled=!stage||!prepared
+  $('launch').hidden=quiet||flying
+  $('launch').textContent=tr('Fly','பற')+' ↗'
+  $('helm').hidden=!flying
+  document.body.classList.toggle('flying',flying)
+  $('tip').hidden=quiet
+  document.body.classList.toggle('quiet',quiet)
+ }
+ function translate(){
+  const item=lenses[at],lang=k?'ta':'en'
+  document.documentElement.lang=lang
+  document.title=item.name[k]+' · '+tr('The Gift of Sight','தெய்வீகப் பார்வை')
+  $('lang').lang=k?'en':'ta';$('lang').textContent=tr('தமிழ்','English')
+  $('back').href='#darshan/'+(source||'universe')+'/'+lang
+  q('#back span').textContent=tr('The Gift of Sight','தெய்வீகப் பார்வை')
+  $('back').setAttribute('aria-label',q('#back span').textContent)
+  $('home').href='#darshan/consolation/'+lang
+  $('home').textContent=tr('Return to Krishna','கண்ணனிடம் திரும்புக')+' →'
+  for(const [id,a,b] of [
+   ['moon','Still view','நிலைக்காட்சி'],['tilt','Use phone tilt','கைபேசியைச் சாய்க்க'],['travel','Move through the ten lenses','பத்துப் பார்வைகளில் பயணிக்க'],
+   ['plus','Zoom in','பெரிதாக்கு'],['minus','Zoom out','சிறிதாக்கு'],['reset','Centre view','நடுவில் அமை'],['close','Close','மூடு'],
+   ['left','Previous lens','முந்தைய பார்வை'],['right','Next lens','அடுத்த பார்வை']
+  ])label(id,tr(a,b))
+  $('index').setAttribute('aria-label',tr('Ten lenses','பத்துப் பார்வைகள்')+' · '+(at+1)+' / 10 · '+item.name[k])
+  q('#passage span').textContent=tr('Gītā ','கீதை ')+item.ref+'　·　'+item.term
+  q('h1').textContent=item.name[k];$('line').textContent=item.line[k]
+  q('#practice span').textContent=item.practice[k]
+  $('practice').setAttribute('aria-label',item.practice[k]+' '+tr('Read the reflection','சிந்தனையை வாசிக்க'))
+  sectionChooser('gift',k,pause)
+  q('#index span').textContent=tr('Ten lenses','பத்துப் பார்வைகள்')
+  q('#index b').textContent=('0'+(at+1)).slice(-2)+' / 10'
+  $('follow').textContent=tr('Follow ','தொடர்க · ')+lenses[walk.destination[at]].name[k]+' ↗'
+  $('follow').hidden=at===9
+  if(!expansive&&!quiet&&active&&!low.matches)$('caption').animate([{opacity:.48,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:550,easing:'ease-out'})
+  updateButtons();paint()
+ }
+ function save(){
+  history.replaceState(null,'','#beyond/'+lenses[at].id+'/'+(k?'ta':'en')+originSuffix)
+ }
+ function pause(){
+  pressed.clear();craft.state.throttle=craft.state.v=0;if(flying)gauges();active=false;auto=false;roam=false;last=0;cam.stop();updateButtons()
+ }
+ function go(n,walkOn=false){
+  if(n<0||n>9)return
+  if(!walkOn)auto=false
+  if(flying||roam||n!==at)readingLight=0
+  if(flying){flying=false;expansive=false;craft.reset();pressed.clear()}
+  roam=false
+  from=progress;at=n;transit=0;hold=0;manual=false
+  if(quiet||!active||low.matches||Math.abs(at-progress)>3){progress=from=at}
+  cam.reset();translate();save();schedule()
+ }
+ function framePlate(){
+  const tile=studies[lastPhoto],img=$('plate'),host=$('cosmos')
+  img.removeAttribute('style')
+  if(!tile||tile[3]===1)return
+  const [,col,row]=tile,w=host.clientWidth,h=host.clientHeight
+  const span=Math.max(w,h*1.5)*1.024
+  Object.assign(img.style,{width:span*2+'px',height:span*2/1.5+'px',
+   left:(w-span)/2-span*col+'px',top:(h-span/1.5)*.39-span*row/1.5+'px'})
+ }
+ function paint(){
+  const j=quiet||!prepared?at:progress<4.5?0:9
+  if(lastPhoto!==j){lastPhoto=j;$('plate').src=art(j);$('plate').dataset.plate=j;framePlate()}
+  $('travel').value=Math.round(progress*1000)
+  $('travel').setAttribute('aria-valuetext',lenses[Math.round(progress)].name[k])
+  $('spine').style.setProperty('--distance',progress*100/9+'%')
+  Array.from($('spine').children).forEach((dot,i)=>dot.classList.toggle('here',i===at))
+ }
+ function schedule(){if(!frameId&&alive&&stage&&prepared&&!document.hidden&&!dialog.open)frameId=requestAnimationFrame(render)}
+ let count=0,acc=0,bad=0
+ function render(now){
+  if(!stage||!alive||document.hidden||dialog.open){last=0;frameId=0;return}
+  const dt=last?limit((now-last)/1000,0,.15):0
+  last=now
+  const moving=cam.step(dt||.016,low.matches||!active)
+  if(active){
+   elapsed+=dt
+   if(flying){
+    const axis=(a,b)=>Number(pressed.has(a))-Number(pressed.has(b))
+    const stick={x:axis('d','a'),y:axis('s','w')}
+    progress=craft.step(dt,progress,stick,cam.view)
+    if(at!==Math.round(progress)){at=Math.round(progress);translate();save()}
+    paint();gauges()
+   }else if(roam){
+    orbit=(orbit+dt/6.5)%20
+    const drift=glide(orbit)
+    progress=drift.position;dir=drift.dir
+    if(at!==Math.round(progress)){at=Math.round(progress);translate();save()}
+    else paint()
+   }else if(!manual&&progress!==at){
+    transit+=dt;progress=fly(from,at,transit)
+    if(Math.abs(progress-at)<.0001)progress=at
+    paint()
+   }else if(auto&&(hold+=dt)>8){
+    if(at===9){pause()}else go(at+1,true)
+   }
+   if(dt>0){count++;acc+=dt;bad+=Number(dt>.047)}
+   if(count>=90){
+    if(review){probe.hidden=false;probe.textContent=(count/acc).toFixed(1)+' fps · '+stage.stats().calls+' draws'}
+    if(bad>25){
+     if(!level){stage.lower();level=1}
+     else if(++level>2){fallback();return}
+    }
+    count=0;acc=0;bad=0
+   }
+  }
+  // Let the illustration settle into the reading, including after a direct landing.
+  if(expansive)readingLight=0
+  else if(low.matches||!active)readingLight=1
+  else readingLight=Math.min(1,readingLight+dt/.72)
+  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive,flying?craft.state:null,at,readingLight)}catch{fallback();return}
+  if(!stage)return
+  $('plate').style.visibility=progress>=.61&&progress<=8.39?'hidden':'visible'
+  frameId=0
+  if(active||moving)schedule();else last=0
+ }
+ function fallback(){
+  request++;pause();cancelAnimationFrame(frameId);frameId=0
+  prepared=false;stage?.dispose();stage=null;quiet=true;probe.hidden=true
+  $('plate').style.visibility='visible'
+  flying=false;craft.reset();expansive=false;manual=false;progress=at;translate()
+ }
+ async function load(){
+  if(quiet){launchOnce=false;fallback();return}
+  const token=++request
+  try{
+   const m=await import('./flight.mjs')
+   if(!alive||token!==request)return
+   stage=m.flyStage($('gl'),walk,seed,e=>{e.preventDefault();fallback()})
+   if(!await stage.prepare()||!alive||token!==request){
+    if(alive&&token===request)fallback()
+    return
+   }
+   prepared=true;updateButtons();paint();schedule()
+   if(launchOnce&&!low.matches&&!document.hidden){launchOnce=false;save();$('launch').click()}
+  }catch(e){if(token===request)fallback()}
+ }
+ let resumeAfterReading=false
+ function open(title){
+  resumeAfterReading=active
+  version++;pressed.clear();last=0;cancelAnimationFrame(frameId);frameId=0
+  $('title').textContent=title;$('body').replaceChildren()
+  if(!dialog.open)dialog.showModal()
+  $('close').focus();dialog.scrollTop=0
+ }
+ function choose(n){dialog.close();if(!quiet&&!low.matches&&resumeAfterReading)active=true;go(n)}
+ function menu(){
+  open(tr('Ten ways of seeing','பத்துப் பார்வைகள்'))
+  const piece=$('body')
+  const intro=document.createElement('p')
+  intro.textContent=tr('Each image is a reflection on a passage. Choose a lens, or travel through them in order.','ஒவ்வொரு காட்சியும் ஒரு செய்யுளைச் சார்ந்த சிந்தனை. ஒரு பார்வையைத் தேர்ந்தெடுங்கள் அல்லது வரிசையில் பயணியுங்கள்.')
+  piece.append(intro)
+  lenses.forEach((x,i)=>{
+    const b=document.createElement('button');b.className='item'
+    b.innerHTML=`<span>${(i+1).toString().padStart(2,'0')}</span>${x.name[k]}<small>${x.ref}</small>`
+    if(i===at)b.setAttribute('aria-current','step')
+    b.onclick=()=>choose(i);piece.append(b)
+  })
+ }
+ async function read(){
+  const item=lenses[at],index=at
+  open(tr('Gītā ','கீதை ')+item.ref+' · '+item.name[k])
+  const v=version,body=$('body')
+  body.innerHTML=`<small>${tr('A moment to reflect','ஒரு கணம் சிந்திப்போம்')}</small><p>${item.insight[k]}</p><blockquote>${item.reflection[k]}</blockquote>
+    <section id="edition"></section><a href="/krishnaverse#gita/${item.ref}/${k?'ta':'en'}" >${tr('Read in the Gītā','கீதையில் வாசிக்க')} ↗</a>
+    <hr><small>${tr('Continue through','தொடர்க')}</small>`
+  for(const n of path[index]){
+   const b=document.createElement('button')
+   b.className='item';b.textContent=lenses[n].name[k]+'　·　'+lenses[n].ref+' →'
+   b.onclick=()=>choose(n);body.append(b)
+  }
+  try{
+   const r=await fetch(new URL('../gita.json',import.meta.url))
+   if(!r.ok)throw Error()
+   const data=await r.json(),row=data.rows.find(x=>x.ref===item.ref)
+   if(v!==version||!dialog.open)return
+   if(!row||row.url!=='https://en.wikisource.org/w/index.php?oldid='+row.rev||!/^\d+$/.test(row.rev))throw Error()
+   const ed=$('edition')
+   for(const [type,t,lang] of [['h3',tr('Scripture','திருநூல்'),''],['p',row.sa,'sa'],['p',row.en,'en'],['small',data.credit,'en'],['a',tr('Besant · 1922','அன்னி பெசன்ட் · 1922')+' ↗','']]){
+    const el=document.createElement(type);el.textContent=t
+    if(lang)el.lang=lang
+    if(type==='a'){el.href=row.url;el.target='_blank';el.rel='noopener noreferrer'}
+    ed.append(el)
+   }
+  }catch{if(v===version&&$('edition'))$('edition').textContent=tr('Open the reader to see the verse.','செய்யுளைக் காண கீதையைத் திறக்கவும்.')}
+ }
+ function gauges(){
+  const d=craft.state.throttle
+  const text=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v}
+  text('land',lenses[at].name[k]+' · '+tr('Enter','நுழைக')+' ↗')
+  text('thrust',d?((d>0?'▲ ':'▼ ')+Math.abs(d*100).toFixed(0)+'% · '+tr('Brake','நிறுத்து')):tr('Glide','நகர்க'))
+ }
+ function power(n){
+  craft.state.throttle=limit(n,-1,1)
+  if(!active){active=true;updateButtons();schedule()}
+  gauges()
+ }
+ function land(){
+  if(!flying)return
+  const destination=Math.round(progress)
+  go(destination)
+  $('passage').focus({preventScroll:true})
+ }
+ $('launch').onclick=()=>{
+  if(!stage||!prepared||quiet)return
+  flying=active=manual=expansive=true;auto=roam=false;craft.reset();cam.reset()
+  $('instructions').textContent=tr('Drag to steer · Tap to land nearby','இழுத்துத் திருப்புங்கள் · தொட்டு நுழையுங்கள்')
+  label('reverse',tr('Slow down or reverse','வேகத்தைக் குறை அல்லது பின்னோக்கிச் செல்'))
+  label('ahead',tr('Fly faster','வேகமாகப் பற'))
+  power(progress>8.7?-.5:.5);updateButtons();schedule();$('thrust').focus({preventScroll:true})
+ }
+ $('land').onclick=land
+ $('reverse').onclick=()=>power(craft.state.throttle-.25)
+ $('ahead').onclick=()=>power(craft.state.throttle+.25)
+ $('thrust').onclick=()=>power(craft.state.throttle?0:progress>8.8?-.5:.5)
+ window.addEventListener('keyup',e=>pressed.delete(e.key.toLowerCase()))
+ window.addEventListener('blur',()=>pressed.clear())
+ $('immerse').onclick=()=>{
+  if(flying){land();return}
+  expansive=!expansive
+  if(expansive&&auto){auto=false;beginRoam()}
+  else if(!expansive&&manual)go(at)
+  updateButtons();schedule()
+ }
+ $('play').onclick=()=>{if(active)pause();else{active=true;updateButtons();schedule()}}
+ function beginRoam(){
+  orbit=glideStart(progress,progress===9?-1:progress===0?1:dir)
+  active=true;auto=false;roam=true;manual=true
+ }
+ $('guide').onclick=()=>{
+  if(auto||roam){pause();return}
+  if(expansive)beginRoam()
+  else{
+   active=true
+   if(at===9)progress=0
+   go(at===9?0:at,true);auto=true
+  }
+  updateButtons();schedule()
+ }
+ $('follow').onclick=()=>go(walk.destination[at])
+ $('practice').onclick=read;$('passage').onclick=read;$('close').onclick=()=>dialog.close();$('index').onclick=menu
+ dialog.onclose=()=>{version++;last=0;schedule()}
+ $('moon').onclick=()=>{quiet=!quiet;if(!quiet){active=true;translate()}load()}
+ $('tilt').onclick=()=>{if(!active){active=true;updateButtons();schedule()}cam.toggle()}
+ $('lang').onclick=()=>{k=1-k;translate();save()}
+ $('right').onclick=()=>go(at+1);$('left').onclick=()=>go(at-1)
+ // In the open sky a resting finger can leave the camera between two lenses.
+ $('travel').oninput=e=>{
+  if(flying)power(0)
+  roam=false;auto=false;manual=true;progress=+e.target.value/1000
+  if(at!==Math.round(progress)){at=Math.round(progress);translate()}else paint()
+  updateButtons();schedule()
+ }
+ $('travel').onchange=()=>{
+  if(flying){save();return}
+  if(expansive&&!quiet&&!low.matches&&Math.abs(progress-at)>.09){
+   manual=true;save();schedule()
+  }else go(at)
+ }
+ $('travel').onkeydown=e=>{
+  if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+   e.preventDefault();go(e.key==='Home'?0:e.key==='End'?9:at+(e.key==='ArrowRight'?1:-1))
+  }
+ }
+ function zoom(d){cam.set(cam.goal.x,cam.goal.y,cam.goal.zoom+d)}
+ $('minus').onclick=()=>zoom(-.18);$('plus').onclick=()=>zoom(.18);$('reset').onclick=cam.reset
+ document.addEventListener('keydown',e=>{
+   if(dialog.open||e.ctrlKey||e.metaKey||e.altKey)return
+   if(flying){
+    const key=e.key.toLowerCase()
+    if(['w','a','s','d'].includes(key)){e.preventDefault();pressed.add(key);return}
+    if(key==='escape'||key==='f'){e.preventDefault();land();return}
+    if(key==='r')return
+    if(key==='arrowup'||key==='arrowdown'){e.preventDefault();power(craft.state.throttle+(key==='arrowup'?.25:-.25));return}
+   }
+   if(e.key.toLowerCase()==='f'){e.preventDefault();$('immerse').click();return}
+   if(e.key.toLowerCase()==='r'&&expansive&&!quiet){e.preventDefault();$('guide').click();return}
+   if(e.target===$('travel')&&e.key!=='Escape')return
+   if(e.key==='Escape'){if(expansive)$('immerse').click();else location.hash=$('back').hash;return}
+   if(e.key===' '&&!e.target.closest('button,a')&&!quiet){e.preventDefault();$('play').click()}
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(at+(e.key==='ArrowLeft'?-1:1))}
+   if(/^\d$/.test(e.key))go((Number(e.key)+9)%10)
+   if(e.key==='+'||e.key==='-')zoom(e.key==='+'?.18:-.18)
+ })
+ window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#beyond')){const p=parse(location.hash);k=p.k;dialog.close();go(p.at)}})
+ document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden&&flying){pause();gauges()}else if(!document.hidden)schedule()})
+ window.addEventListener('pagehide',e=>{if(e.persisted){pause();return}alive=false;cam.dispose();stage?.dispose()})
+ low.addEventListener('change',()=>{if(low.matches)fallback()})
+ new ResizeObserver(()=>{if(quiet)framePlate();stage?.resize();schedule()}).observe($('gl'))
+ translate();load()
+}

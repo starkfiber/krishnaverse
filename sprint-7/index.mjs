@@ -1,3 +1,5 @@
+import {sectionChooser} from '../sections.mjs'
+import {motion} from '../motion.mjs'
 import {createClock,qualityTier} from './playback.mjs'
 import {beats,source,duration,reflection,speakerFor} from './story.mjs'
 import {clamp,beatAt,span,timecode,route,slide,poses} from './sequence.mjs'
@@ -6,6 +8,7 @@ const paths={
   play:'M7 4L20 12L7 20Z', pause:'M8 5V19 M16 5V19',
   previous:'M6 5V19 M18 5L9 12L18 19', next:'M18 5V19 M6 5L15 12L6 19',
   replay:'M4 10A8 8 0 1 1 5 17M4 4V10H10', back:'M21 12H3M10 5L3 12L10 19',
+  tilt:'M8 2L21 7L15 22L2 17Z M9 17L11 18',
   quiet:'M20 14A9 9 0 0 1 10 3A9 9 0 1 0 20 14Z',
   close:'M5 5L19 19M19 5L5 19', list:'M3 6H6 M10 6H21 M3 12H6 M10 12H21 M3 18H6 M10 18H21',
   book:'M12 7Q7 3 2 5V18Q7 16 12 20Q17 16 22 18V5Q17 3 12 7V20',
@@ -38,7 +41,7 @@ export async function openStory(){
  let k=Number(lang==='ta'), quiet=reduced.matches, at=beats[first.index].start, playing=false
  const clock=createClock(frame)
  let visible=true, alive=true, loading=0, stage=null
- let lastBeat=-1, lastSecond=-1, lastStill=-1, seekDrag, dialogVersion=0, failed=false
+ let lastBeat=-1, lastSecond=-1, lastStill=-1, dialogVersion=0, failed=false
  let dx=0,dy=0,scale=1, take=0,peak=0,calls=0,frames=0,ready=0,slow=0
  const gaps=[],owner=new AbortController(),$=id=>document.getElementById(id)
  const on=(target,name,fn)=>target.addEventListener(name,fn,{signal:owner.signal})
@@ -48,13 +51,16 @@ export async function openStory(){
   <main>
    <div id="field" role="img"><img id="still" alt=""><div id="set"></div></div>
    <nav>
-    <a href="/krishnaverse#explore" id="exit">${icon('back')}<span>Krishnaverse</span></a>
+    <div class="kvTrail"><a href="/krishnaverse#explore" id="exit">${icon('back')}</a>
+    <button id="sectionsButton" class="kvBrand"><img src="/krishnaverse/lotus.svg" alt=""><span>Krishnaverse</span></button></div>
     <div class="navtools">
      <button id="lang"></button>
+     <button id="tilt" aria-pressed="false">${icon('tilt')}</button>
      <button id="quiet">${icon('quiet')}<span id="quietName"></span></button>
      <button id="chapters">${icon('list')}<span id="chapterName"></span></button>
     </div>
    </nav>
+   <div id="tiltStatus" role="status"></div>
    <section id="story">
     <div id="words" aria-live="polite" aria-atomic="true">
      <button id="verse">${icon('book')}<span></span></button>
@@ -62,6 +68,7 @@ export async function openStory(){
      <p id="line"></p>
     </div>
     <div id="actions">
+     <a id="beyond" href="#beyond/space/en"></a>
      <button id="skip"><span></span>${icon('arrow')}</button>
      <button id="reflect" hidden><span></span>${icon('arrow')}</button>
     </div>
@@ -79,6 +86,25 @@ export async function openStory(){
    </dialog>
   </main>`
  const dialog=document.querySelector('dialog'),field=$('field'),media=$('still'),seek=$('seek')
+ let cameraFrame=0,previous=0,timer=0,departing=false
+ const camera=motion(field,queueLook,state=>{
+  clearTimeout(timer)
+  $('tilt').setAttribute('aria-pressed',state==='on')
+  $('tiltStatus').textContent=state==='missing'?tr('Drag to look around','இழுத்துப் பாருங்கள்'):state==='wait'?tr('Tilt your phone gently','கைபேசியை மெதுவாகச் சாயுங்கள்'):state==='on'?tr('Tilt on','சாய்வு இயக்கப்பட்டது'):''
+  timer=setTimeout(()=>{$('tiltStatus').textContent=''},2600)
+ },null,{hover:()=>playing&&!quiet&&!departing})
+ function queueLook(){
+  if(alive&&stage&&!document.hidden&&!playing&&!departing&&!cameraFrame)cameraFrame=requestAnimationFrame(look)
+ }
+ function look(now){
+  cameraFrame=0
+  if(!stage||document.hidden||departing||dialog.open||!alive)return
+  const moved=camera.step(Math.min(.08,(now-previous)/1000)||.016,reduced.matches)
+  previous=now
+  dx=camera.view.x*.52;dy=camera.view.y*.22;scale=clamp(1+(camera.view.zoom-1)*.32,1,1.22)
+  stage.adjust(dx,dy,scale,!playing)
+  if(moved)queueLook()
+ }
  const rail=$('rail')
  for(const b of beats.slice(1)){
    const dot=document.createElement('i');dot.style.left=(b.start/duration*100)+'%';rail.append(dot)
@@ -102,6 +128,9 @@ export async function openStory(){
    field.ariaLabel=b.description[k]
    $('num').textContent='0'+(i+1)+' / 08'
    $('verse').querySelector('span').textContent=tr('Bhagavad Gītā','பகவத் கீதை')+'   '+span(b.refs)
+   $('beyond').textContent=tr('Fly into the vision','காட்சிக்குள் பறக்க')+' ↗'
+   $('beyond').href='#beyond/space/'+(k?'ta':'en')+'/from/'+b.id
+   $('beyond').hidden=i>5
    $('skip').hidden=i>=6;$('reflect').hidden=i<6
    document.title=title()+' · '+b.title[k]
    if(!force)address()
@@ -126,11 +155,15 @@ export async function openStory(){
   $('quietName').textContent=tr('Still','நிலைக்காட்சி')
   $('chapterName').textContent=tr('Scenes','காட்சிகள்')
   $('quiet').setAttribute('aria-pressed',quiet)
+  $('tilt').hidden=quiet||!stage
+  label('tilt',tr('Use phone tilt','கைபேசியைச் சாய்க்க'))
   $('name').textContent=title()
   $('skip').querySelector('span').textContent=tr('Return to Krishna','கண்ணனிடம் திரும்புக')
   $('reflect').querySelector('span').textContent=tr('Reflect','சிந்திக்க')
   label('seek',tr('Story position','காட்சி நேரம்'))
   label('exit',tr('Back to the Lotus','தாமரைக்குத் திரும்புக'))
+  $('exit').href='/krishnaverse#gita/'+(k?'ta':'en')
+  sectionChooser('gift',k,()=>{pause();camera.stop()})
   label('previous',tr('Previous scene','முந்தைய காட்சி'))
   label('next',tr('Next scene','அடுத்த காட்சி'))
   label('chapters',tr('Scenes','காட்சிகள்'))
@@ -145,6 +178,7 @@ export async function openStory(){
   if(document.hidden||!visible){pause();return}
   at=Math.min(duration,at+gap/1000)
   if(stage&&gap>0){
+   look(performance.now())
    if(review&&gaps.length<5400)gaps.push(gap)
    if(gap>38)slow++
    if(++sample===60){
@@ -191,7 +225,8 @@ export async function openStory(){
  }
  function removeStage(){
   loading++
-  stage?.dispose();stage=null
+  cancelAnimationFrame(cameraFrame);cameraFrame=0
+  stage?.dispose();stage=null;$('tilt').hidden=true
   media.hidden=false
  }
  async function mount(){
@@ -203,11 +238,11 @@ export async function openStory(){
    const next=await module.create($('set'),noGL)
    if(token!==loading){next.dispose();return}
    stage=next;stage.mount();draw()
-   if(stage){media.hidden=true;ready=Math.round(performance.now());failed=false}
+   if(stage){$('tilt').hidden=false;media.hidden=true;ready=Math.round(performance.now());failed=false}
   }catch{if(token===loading)noGL()}
  }
  function changeStyle(value){
-  pause();quiet=value;removeStage();dx=dy=0;scale=1;slow=sample=0
+  pause();camera.stop();camera.reset();quiet=value;removeStage();dx=dy=0;scale=1;slow=sample=0
   translate()
   if(!quiet)mount()
  }
@@ -244,7 +279,7 @@ export async function openStory(){
     const row=data.rows.find(x=>x.ref===ref)
     if(!row?.sa||!row.en||row.url!==source.url)throw Error()
     const part=make('section',''),link=make('a',tr('Open in reader','கீதையில் வாசிக்க')+' ↗')
-    link.href='/krishnaverse#'+ref
+    link.href='/krishnaverse#gita/'+ref+'/'+(k?'ta':'en')
     part.append(make('h3',ref+' · '+speakerFor(ref)[k]),make('p',row.sa,'sa'),make('p',row.en,'en'),link)
     box.append(part)
    }
@@ -271,7 +306,7 @@ export async function openStory(){
  }
  function dispose(){
   if(!alive)return
-  alive=false;pause();owner.abort();observer.disconnect();removeStage()
+  alive=false;pause();camera.dispose();clearTimeout(timer);owner.abort();observer.disconnect();removeStage()
  }
  function navigate(){
   const page=route(location.hash)
@@ -292,6 +327,45 @@ export async function openStory(){
  on(reduced,'change',e=>{if(e.matches)changeStyle(true)})
  on($('lang'),'click',()=>{k=1-k;translate();address()})
  on($('quiet'),'click',()=>changeStyle(!quiet))
+ on($('tilt'),'click',()=>camera.toggle())
+ on($('beyond'),'click',e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button||quiet||reduced.matches||!stage)return
+  e.preventDefault()
+  if(departing)return
+  pause();camera.stop();address();departing=true
+  const target=$('beyond').hash.replace('/from/','/fly/')
+  const cover=new Image()
+  cover.alt='';cover.src=new URL('./art/immensity.png',import.meta.url).href
+  cover.id='threshold';document.body.append(cover)
+  const main=document.querySelector('main')
+  main.inert=true
+  const start=performance.now()
+  const original=location.hash
+  import('./flight.mjs').catch(()=>{})
+  import('./pilgrimage.mjs').catch(()=>{})
+  function cancel(e){
+   if(e&&e.key!=='Escape')return
+   departing=false;cover.remove();main.inert=false;main.style.opacity=''
+   stage?.depart(0);window.removeEventListener('keydown',cancel,true)
+   if(e){e.stopImmediatePropagation();$('beyond').focus()}
+  }
+  window.addEventListener('keydown',cancel,true)
+  const travel=now=>{
+   if(!departing)return
+   if(location.hash!==original){cancel();return}
+   if(!alive||!stage||quiet||document.hidden||reduced.matches||dialog.open){cancel();return}
+   const f=clamp((now-start)/2450,0,1),smooth=f*f*(3-2*f)
+   try{stage.depart(smooth)}catch{cancel();noGL();return}
+   const blend=clamp((smooth-.39)/.56,0,1)
+   cover.style.opacity=blend
+   main.style.opacity=1-blend
+   if(f<1){requestAnimationFrame(travel);return}
+   window.removeEventListener('keydown',cancel,true)
+   dispose();history.pushState(null,'',target)
+   window.dispatchEvent(new Event('kv:take-flight'))
+  }
+  requestAnimationFrame(travel)
+ })
  on($('play'),'click',()=>playing?pause():play())
  on(seek,'input',()=>jump(+seek.value))
  on($('previous'),'click',()=>move(-1))
@@ -303,26 +377,11 @@ export async function openStory(){
  on($('index'),'click',chapters)
  on($('close'),'click',close)
  on(dialog,'close',()=>{dialogVersion++;if(location.hash.startsWith('#journey'))address()})
- on(field,'pointerdown',e=>{
-  if(!stage)return
-  field.setPointerCapture(e.pointerId)
-  seekDrag={x:e.clientX,y:e.clientY,dx,dy}
- })
  function adjust(x,y,z){
-  if(!stage)return
-  dx=clamp(x,-.58,.58);dy=clamp(y,-.24,.24);scale=clamp(z,1,1.22)
-  stage.adjust(dx,dy,scale)
+  if(stage)camera.set(x/.52,y/.22,1+(clamp(z,1,1.22)-1)/.32)
  }
- on(field,'pointermove',e=>{
-  if(seekDrag&&field.hasPointerCapture(e.pointerId))adjust(seekDrag.dx+(seekDrag.x-e.clientX)*.004,seekDrag.dy+(e.clientY-seekDrag.y)*.004,scale)
- })
- on(field,'lostpointercapture',()=>{seekDrag=null;adjust(0,0,scale)})
- on(field,'wheel',e=>{
-  if(!e.ctrlKey&&!e.metaKey&&document.body.scrollHeight<=innerHeight+1)
-    adjust(dx,dy,scale-clamp(e.deltaY,-90,90)*.0006)
- })
  on(document,'keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||dialog.open)return
+  if(departing||e.ctrlKey||e.altKey||e.metaKey||dialog.open)return
   if(e.key==='Escape'){close();return}
   if(e.target===seek)return
   if(e.key===' '&&!e.target.closest('button,a')){e.preventDefault();playing?pause():play()}

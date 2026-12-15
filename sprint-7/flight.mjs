@@ -1,0 +1,319 @@
+import * as T from '../three.module.min.js'
+import {makeMotifs} from './motifs.mjs'
+import {generator,limit,hue,smooth,perception} from './route.mjs'
+
+// The same dust map is sampled at different scales on the distant sky and on
+// the bent stellar discs. Generate it only once, never in the animation loop.
+// Filtering the octaves in hardware also limits distant sparkle on small screens.
+function dustMap(rnd){
+ const width=128,data=new Uint8Array(width*width)
+ for(let i=0;i<data.length;i++)data[i]=Math.floor(256*rnd())
+ const tex=new T.DataTexture(data,width,width,T.RedFormat)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.generateMipmaps=true
+ tex.magFilter=T.LinearFilter
+ tex.minFilter=T.LinearMipmapLinearFilter
+ tex.needsUpdate=true
+ return tex
+}
+const medium=`
+ uniform sampler2D dust;
+ uniform float exposure;
+ uniform vec3 tone;
+ float cloud(vec2 p){
+  mat2 octave=mat2(1.73,1.17,-1.17,1.73);
+  vec2 uv=p/128.;
+  float n=.49*texture2D(dust,uv).r;
+  uv=octave*uv+.37;n+=.253*texture2D(dust,uv).r;
+  uv=octave*uv+.23;n+=.135*texture2D(dust,uv).r;
+  uv=octave*uv+.59;n+=.075*texture2D(dust,uv).r;
+  uv=octave*uv+.11;n+=.047*texture2D(dust,uv).r;
+  return n;
+ }
+ float bell(float x){return exp(-x*x);}
+`
+
+// Look along a world-space ray. A turn banks the whole sky together, rather
+// than scrolling a screen-aligned image behind the nearer star clusters.
+function farSky(parent,shared){
+ const sky=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+  uniforms:shared,transparent:true,depthWrite:false,
+  vertexShader:`varying vec3 look;varying vec2 screen;
+   void main(){
+    screen=position.xy;
+    vec3 ray=vec3(screen.x/projectionMatrix[0][0],screen.y/projectionMatrix[1][1],-1.);
+    look=ray*mat3(viewMatrix);
+    gl_Position=vec4(screen,.9999,1.);
+   }`,
+  fragmentShader:medium+`
+   varying vec3 look;varying vec2 screen;
+   uniform float direction,aspect,stamp;
+   void main(){
+    vec3 ray=normalize(look);
+    vec2 p=vec2(ray.x+.31*ray.z,ray.y-.17*ray.z);
+    p+=cameraPosition.xy*.009+cameraPosition.z*vec2(.0029,-.0023);
+    vec2 a=vec2(.91*p.x-.41*direction*p.y,.41*direction*p.x+.91*p.y);
+    vec2 base=a*4.+stamp;
+    float f=cloud(base);
+    float m=cloud(base*2.27+vec2(1.51*f,.39*f));
+    float w=cloud(base*7.9+vec2(m*4.5,f*3.7));
+    float side=a.y-.12+.27*(f-.49)+.13*(m-.5);
+    float band=bell(side*5.1);
+    float haze=bell((side+.028)*2.8);
+    float whorls=bell((m+.2*w-.6)*6.2);
+    float dustLane=bell((side+.07*(w-.5))*23.)*smoothstep(.21,.65,m);
+    float stars=texture2D(dust,base*1.43).r;
+    vec3 cold=mix(vec3(.16,.37,.82),tone,.36);
+    vec3 warm=vec3(1.,.55,.29);
+    vec3 clouds=mix(cold,warm,smoothstep(.38,.74,f+.16*(m-.5)));
+    vec3 col=vec3(.006,.015,.045)+cold*(.04+f*.09);
+    col+=clouds*(.25*haze*(.13+whorls*w*2.)+.30*band*w);
+    col+=vec3(.44,.60,.78)*haze*pow(max(.01,w),4.)*.55;
+    col*=1.-.79*dustLane;
+    col+=band*vec3(.37,.52,.86)*smoothstep(.86,.99,stars)*.6;
+    col*=1.-.46*smoothstep(.2,1.85,dot(screen,screen));
+    // A warm exposure opens from the heart of the supplied paintings.
+    // At rest both endpoints remain visible through the transparent canvas.
+    vec2 centre=screen-vec2(.01,.20);
+    float d=length(centre*vec2(aspect,1.))/length(vec2(aspect,1.2));
+    float edge=exposure*1.75-.38-d+.13*(m-.5);
+    float alpha=smoothstep(-.32,.32,edge);
+    col+=vec3(1.,.65,.23)*bell(edge*5.)*.18*exposure*(1.-exposure)*4.;
+    gl_FragColor=vec4(col,alpha);
+   }`
+ }))
+ sky.name='Beyond the galactic plane'
+ sky.frustumCulled=false;sky.renderOrder=-40
+ parent.add(sky)
+}
+
+// A projected point spread function with a bright unresolved core and a soft
+// halo. Increasing the pixel ratio never changes the stars' apparent depth.
+function lightField(count,rnd,shared,point){
+ const xyz=new Float32Array(count*3),radiance=new Float32Array(count*3)
+ const sizes=new Float32Array(count)
+ for(let i=0;i<count;i++){
+  const [x,y,z,color,size]=point(i,rnd)
+  xyz.set([x,y,z],3*i);radiance.set(color,3*i);sizes[i]=size
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.BufferAttribute(xyz,3))
+ g.setAttribute('light',new T.BufferAttribute(radiance,3))
+ g.setAttribute('diameter',new T.BufferAttribute(sizes,1))
+ const obj=new T.Points(g,new T.ShaderMaterial({
+  uniforms:shared,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:`
+   attribute vec3 light;attribute float diameter;
+   uniform float ratio,brightness,seconds;
+   varying vec3 power;
+   void main(){
+    vec4 p=modelViewMatrix*vec4(position,1.);
+    float d=-p.z;
+    float windowed=smoothstep(.9,4.2,d)*(1.-smoothstep(28.,54.,d));
+    float twinkle=.92+.08*sin(.57*seconds+position.x*15.+position.y);
+    float width=diameter*ratio*sqrt(14./max(2.,d));
+    power=light*brightness*windowed*twinkle*min(1.,width*.44);
+    gl_PointSize=clamp(width,2.,36.);
+    gl_Position=projectionMatrix*p;
+   }`,
+  fragmentShader:`
+   varying vec3 power;
+   void main(){
+    vec2 q=gl_PointCoord*2.-1.;
+    float r=dot(q,q);
+    float halo=exp(-19.*r)+.115*exp(-4.6*r);
+    gl_FragColor=vec4(power,halo);
+   }`
+ }))
+ obj.name='Stellar field';obj.renderOrder=-10
+ return obj
+}
+const {sin,cos,log,sqrt}=Math,tau=Math.PI*2
+const ice=[.55,.8,1.21],sun=[1.25,.87,.55],blue=[.27,.49,.94]
+function transit(rnd,shared){
+ return lightField(14400,rnd,shared,(i,r)=>{
+  const a=r()*tau,radius=.26+19*sqrt(r())
+  return [radius*cos(a),radius*sin(a),3-128*r(),i%7===0?sun:i%3===0?ice:blue,.94+8*r()**10]
+ })
+}
+
+// Gas and stars obey a common logarithmic spiral, including the vertical warp.
+// The dust ridge is displaced from the emitting arm to cut a trailing shadow.
+// Inclination and near-side attenuation change as the observer crosses a disc.
+const luminousDust=medium+`
+ varying vec2 disc;
+ varying float distanceFromEye;
+ uniform float pitch,twist,arms,brightness;
+ uniform vec3 rim;
+ void main(){
+  vec2 p=disc;
+  float r=length(p);
+  float angle=atan(p.y,p.x+.00001);
+  float theta=arms*(angle-twist-pitch*log(r+.072));
+  vec2 f=p*8.+twist;
+  float a=cloud(f);
+  float b=cloud(f*3.9+2.25*a);
+  float c=cloud(f*12.6+2.95*b);
+  float phase=theta+1.73*(a-.5)+1.4*(b-.5);
+  float ridge=.5+.5*cos(phase);
+  float outer=1.-smoothstep(.58,1.,r);
+  float lanes=pow(ridge,3.8);
+  float ash=pow(.5+.5*cos(phase+.88),8.);
+  float clump=smoothstep(.26,.72,.26*a+.4*b+.34*c);
+  float gas=outer*(.14+.61*ridge+.9*lanes)*(.22+1.45*clump)*exp(-r*1.38);
+  float absorption=outer*ash*smoothstep(.15,.56,b+.21*c)*smoothstep(.04,.17,r);
+  float nucleus=exp(-17.*r)+.6*exp(-58.*r);
+  float bulge=exp(-5.6*r);
+  vec3 amber=vec3(1.,.64,.33);
+  vec3 spiral=mix(mix(rim,tone,.18),amber,.68*bulge);
+  vec3 light=gas*spiral+vec3(1.,.57,.26)*bulge*.51;
+  light+=vec3(.8,.88,1.)*outer*lanes*clump*.24;
+  light*=1.-.92*absorption;
+  light+=vec3(1.48,1.34,1.16)*nucleus;
+  float depth=smoothstep(1.,6.,distanceFromEye)*(1.-smoothstep(30.,53.,distanceFromEye));
+  float alpha=clamp(gas*.46+.86*absorption+bulge+nucleus,.001,1.)*outer;
+  gl_FragColor=vec4(light/max(alpha,.001),alpha*depth*brightness);
+ }
+`
+
+// The four inclined encounters are landmarks in a single volume, never
+// billboard copies. Their poles and arms remain fixed on a return journey.
+const encounters=[
+ // depth, centre x/y, radius, inclination, roll, arms, winding, colour
+ [15, 1.1,.6,7.1,.66,.52,2,2.68,[.30,.58,.98]],
+ [36,-1.7,1.,10.8,1.24,-.30,3,-2.32,[.82,.36,.24]],
+ [57, 1.5,-.8,8.4,-.86,.74,2,-2.88,[.32,.67,.8]],
+ [81,-.4,.2,8.9,.48,-.68,2,2.46,[.49,.52,.97]]
+]
+function galaxy(parent,params,order,rnd,route,shared){
+ const [depth,x,y,r,tilt,roll,arms,winding,color]=params
+ const pitch=winding*route.sign,twist=route.phase+order*1.91
+ const disc=new T.Group(),p=route.position((depth+4.78)/9)
+ disc.name='Spiral '+(order+1)
+ disc.position.set(p.x+x,p.y+y,-depth);disc.rotation.set(tilt,0,roll,'ZXY')
+ disc.scale.setScalar(r)
+ // Far galaxies draw first. Depth writes are off to allow dark clouds to
+ // absorb the distant stellar field and to keep the readings in front.
+ const layer=-32-2*order
+ const warp=(x,y)=>.048*sin(x*4+twist)*sin(y*3.5+twist)*(x*x+y*y)
+ const sheet=new T.PlaneGeometry(2,2,40,40)
+ const a=sheet.attributes.position
+ for(let i=0;i<a.count;i++)a.setZ(i,warp(a.getX(i),a.getY(i)))
+ const gas=new T.Mesh(sheet,new T.ShaderMaterial({
+  uniforms:{...shared,arms:{value:arms},pitch:{value:pitch},twist:{value:twist},rim:{value:new T.Vector3(...color)}},
+  vertexShader:`varying vec2 disc;varying float distanceFromEye;
+   void main(){
+    vec4 eye=modelViewMatrix*vec4(position,1.);
+    disc=position.xy;
+    distanceFromEye=-eye.z;
+    gl_Position=projectionMatrix*eye;
+   }`,
+  fragmentShader:luminousDust,side:T.DoubleSide,transparent:true,depthWrite:false
+ }))
+ gas.material.forceSinglePass=true
+ gas.renderOrder=layer;gas.name='Luminous gas and absorbing dust'
+ disc.add(gas)
+ const stars=lightField(6800,rnd,shared,(i,r)=>{
+  const radius=r()**1.15*.935
+  const a=twist+pitch*log(radius+.072)+tau*(i%arms)/arms
+  const angle=a+(r()+r()+r()-1.5)*(.31+.16*radius)+(i%6?0:r()*tau)
+  const x=cos(angle)*radius,y=sin(angle)*radius
+  const height=warp(x,y)+(r()+r()+r()-1.5)*(.021+.085*Math.exp(-8*radius))
+  const tint=radius<.18||i%11===0?sun:i%3===0?ice:color
+  return [x,y,height,tint,.92+4.2*r()**8]
+ })
+ stars.renderOrder=layer+1
+ disc.add(stars);parent.add(disc)
+ return {disc,stars,radius:r*1.12}
+}
+
+export function flyStage(host,route,seed,lost){
+ const r=new T.WebGLRenderer({alpha:true,antialias:false,powerPreference:'low-power'})
+ r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.08;r.setClearColor(0,0)
+ let failed=false
+ if(r.debug)r.debug.onShaderError=()=>{failed=true}
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(49,1,.06,90),rnd=generator(seed^335)
+ const ratio={value:1},c=new T.Color()
+ const tmpTone=new T.Color(),weights=new Float32Array(10),paint=hue.map(h=>new T.Color(h))
+ const dust=dustMap(rnd)
+ const shared={
+  ratio,tone:{value:c},dust:{value:dust},direction:{value:route.sign},stamp:{value:rnd()*37},
+  seconds:{value:0},aspect:{value:1},exposure:{value:1},brightness:{value:1}
+ }
+ const space=new T.Group()
+ space.name='Between readings';scene.add(space)
+ farSky(space,shared)
+ const field=transit(rnd,shared)
+ space.add(field)
+ const systems=encounters.map((params,i)=>galaxy(space,params,i,rnd,route,shared))
+ const hero=makeMotifs(T);scene.add(hero.root)
+ const canvas=r.domElement;canvas.setAttribute('aria-hidden','true');host.append(canvas)
+ canvas.addEventListener('webglcontextlost',lost)
+ let small=false
+ function resize(){
+  const {clientWidth:w,clientHeight:h}=host
+  if(!w||!h)return
+  shared.aspect.value=cam.aspect=w/h
+  ratio.value=Math.min(small?.84:1.5,devicePixelRatio,(small?816:1420)/Math.max(w,h))
+  r.setPixelRatio(ratio.value);r.setSize(w,h,false)
+ }
+ resize()
+ function draw(u,seconds,view,energy,phase=0,expansive=false,pilot=null,reading=null,readingLight=1){
+  const j=Math.round(u),portrait=cam.aspect<1.04
+  const at=route.position(u)
+  const distance=Math.abs(u-j)
+  const exposure=smooth(Math.min(u,9-u)/.61)
+  perception(u,weights)
+  c.setScalar(0)
+  for(let i=0;i<10;i++)if(weights[i])c.add(tmpTone.copy(paint[i]).multiplyScalar(weights[i]))
+  const crossing=smooth(distance*2)
+  const a=phase*2+seconds*.065
+  const dx=view.x*.85+.126*sin(a+u),dy=view.y*.68+.096*cos(a)
+  cam.position.set(at.x+dx,at.y+dy,at.z+4.78)
+  // The angle remains steady in free flight rather than pumping at each stop.
+  const fov=(portrait?58:48)+(pilot||expansive?0:crossing*4+weights[2]*2.5-weights[8]*2.5)
+  cam.fov=fov/(1+(view.zoom-1)*.6)
+  if(pilot)cam.fov+=Math.abs(pilot.v)*16
+  cam.updateProjectionMatrix()
+  cam.lookAt(at.x-dx*.21,at.y-dy*.2-(expansive?.06:portrait?.36:.32),at.z)
+  if(pilot){
+   cam.position.set(at.x+pilot.x,at.y+pilot.y,at.z+4.78)
+   cam.lookAt(at.x+pilot.x*.32+pilot.yaw*2,at.y+pilot.y*.32-pilot.pitch*2,at.z)
+   cam.rotateZ(-pilot.yaw*.1)
+  }
+  cam.updateMatrixWorld()
+  // Nothing from the other readings should surface while crossing them.
+  const visibility=pilot||expansive||j===0||j===9||reading!==null&&j!==reading
+    ?0:smooth(readingLight)*(1-smooth((distance-.015)/.14))
+  hero.root.visible=visibility>.001
+  if(hero.root.visible)hero.update(j,seconds,limit((view.zoom-.74)/1.1),visibility,cam,view)
+  space.visible=exposure>.0001&&!(hero.ready&&visibility>=.999)
+  if(space.visible){
+   shared.seconds.value=seconds
+   shared.exposure.value=exposure
+   shared.brightness.value=smooth((exposure-.045)/.81)
+   for(const {disc,radius} of systems){
+    const depth=cam.position.z-disc.position.z
+    disc.visible=depth+radius>0&&depth-radius<56
+   }
+  }
+  r.render(scene,cam)
+  if(failed){failed=false;lost({preventDefault(){}})}
+ }
+ return {
+  draw,resize,prepare:()=>hero.loaded,
+  lower(){
+   small=true
+   field.geometry.setDrawRange(0,7600)
+   for(const {stars} of systems)stars.geometry.setDrawRange(0,3400)
+   resize()
+  },
+  stats:()=>({...r.info.render,ratio:ratio.value}),
+  dispose(){
+   canvas.removeEventListener('webglcontextlost',lost)
+   hero.dispose?.();dust.dispose()
+   scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();o.material?.dispose()})
+   r.dispose();canvas.remove()
+  }
+ }
+}
