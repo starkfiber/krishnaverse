@@ -132,3 +132,21 @@ label{display:flex;align-items:center;gap:12px;min-height:45px;cursor:pointer}in
 @media(min-width:901px) and (min-height:750px){
  #stage[data-mode="0"]~#reader{border-left:1px solid var(--line);padding-left:clamp(22px,3vw,58px)}
 }
+/* A stable target beside the moving model. Labels never intercept orbit drags. */
+#perspective{position:absolute;right:6px;top:6px;border:1px solid #ffd69466;background:#061120dc;color:#ffdfaa;font-size:14px;padding:0 16px}
+#landmark{position:absolute;pointer-events:none;transform:translate(-50%,calc(-100% - 16px));font:500 13px/1.45 system-ui;color:#ffe8b7;background:#050d20dc;box-shadow:0 0 16px #0307157d;padding:3px 10px;border-radius:14px;white-space:nowrap}
+#landmark.below{transform:translate(-50%,16px)}
+#stage[data-mode="1"] #sky{touch-action:none}
+#stage:is([data-mode="1"],[data-mode="3"]) #badge{max-width:65%;text-shadow:0 1px 5px #000;letter-spacing:0}
+#stage[data-mode="3"]~#ages{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#stage[data-mode="3"]~#ages button{padding:4px 2px;flex-direction:row;gap:7px;border:1px solid transparent;font:14px/1.35 system-ui;border-radius:14px}
+#stage[data-mode="3"]~#ages [aria-pressed=true]{border-color:#ffd59b70;background:#ffd59b12}
+#stage[data-mode="3"]~#ages button:before{position:static;transform:none;width:11px;height:11px;border-radius:50%;border:none;background:radial-gradient(circle at 30% 24%,#fff9,var(--body) 40%,#071220 94%);opacity:1}
+@media(max-width:540px){
+ #perspective{font-size:12px;padding:0 10px;right:0;top:0}
+ #stage[data-mode="3"]~#ages button{font-size:12px;gap:3px}
+ html[lang=ta] #stage[data-mode="3"]~#ages button{font-size:12px}
+ #stage[data-mode="3"]~#ages button:before{width:8px;height:8px}
+ #landmark{font-size:11px}
+}
+@media(max-width:380px){#stage[data-mode="3"]~#ages button:before{display:none}}

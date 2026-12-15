@@ -532,5 +532,5 @@ export function makeSolar(T) {
       if(history&&u.molten.value>0)u.air.value.set(0xff7030)
     }
   }
-  return {root,update,interval,atlas}
+  return {root,update,interval,atlas,targets:[...bodies,sun].map(b=>b.anchor)}
 }

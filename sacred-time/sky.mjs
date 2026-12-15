@@ -139,13 +139,30 @@ export function createStage(host,lost){
  const ray=new T.Raycaster(), plane=new T.Plane(),normal=new T.Vector3(),hit=new T.Vector3()
  const cursor=new T.Vector2(),projected=new T.Vector3()
  // Motion coordinates have the shorter screen axis normalised to [-1,1].
- function dial(x,y){
+ function dial(x,y,orbit=false){
+  const target=orbit?solarRoute:disc
   cursor.set(x/Math.max(1,cam.aspect),-y*Math.min(1,cam.aspect))
   ray.setFromCamera(cursor,cam)
-  plane.set(normal.set(0,0,1).transformDirection(disc.matrixWorld),0)
+  plane.setFromNormalAndCoplanarPoint(normal.set(0,0,1).transformDirection(target.matrixWorld),projected.setFromMatrixPosition(target.matrixWorld))
   if(!ray.ray.intersectPlane(plane,hit))return null
-  disc.worldToLocal(hit)
+  target.worldToLocal(hit)
   return {radius:hit.length(),fraction:(Math.atan2(hit.x,hit.y)/tau+1)%1}
+ }
+ // Use the actual model transforms for both labels and touch targets.
+ function landmark(i){
+  const body=i===-1?sun:cosmos.targets[i]
+  projected.setFromMatrixPosition(body.matrixWorld).project(cam)
+  return [(1+projected.x)*50,(1-projected.y)*50]
+ }
+ function pickPlanet(x,y){
+  const half=Math.min(host.clientWidth,host.clientHeight)/2
+  let nearest=null,best=24
+  for(let i=0;i<cosmos.targets.length;i++){
+   const [left,top]=landmark(i)
+   const d=Math.hypot((left/100-.5)*host.clientWidth-x*half,(top/100-.5)*host.clientHeight-y*half)
+   if(d<best){best=d;nearest=i}
+  }
+  return nearest
  }
  function pin(i){
   projected.copy(pins[i]).applyMatrix4(disc.matrixWorld).project(cam)
@@ -251,8 +268,8 @@ export function createStage(host,lost){
   for(const d of [field,rays,stars,companion])d.material.uniforms.ratio.value=pixel
  }
  resize()
- function draw({mode,p,age,e,days,myr,focus,planet,gold=false},view,now,still){
-  const id=mode+'-'+(mode===2?e.id:mode===3?planet+':'+focus:'')
+ function draw({mode,p,age,e,days,myr,focus,planet,gold=false,follow=false},view,now,still){
+  const id=mode+'-'+(mode===2?e.id:mode===3?planet+':'+focus:mode===1?follow:'')
   if(lastMode!==id){
    if(lastMode!==-1&&!still)capture(now)
    lastMode=id
@@ -261,9 +278,10 @@ export function createStage(host,lost){
   mixFrame.visible=trans<1
   mixFrame.material.uniforms.amount.value=1-trans*trans*(3-2*trans)
   mixFrame.material.blendAlpha=mixFrame.material.uniforms.amount.value
+  front.position.set(0,0,0)
   front.scale.setScalar(view.zoom)
   const lightMode=mode===0
-  front.rotation.set(lightMode?-.41+view.y*.31:view.y*.45,view.x*.53,0,'YXZ')
+  front.rotation.set(lightMode?-.41+view.y*.31:view.y*(mode===3&&focus?1.1:.45),view.x*(mode===3&&focus?Math.PI:mode===1?1.2:.53),0,'YXZ')
   if(lightMode)front.scale.multiplyScalar(.955)
   field.position.set(view.x*.08,-view.y*.08,-1)
   disc.visible=mode===0
@@ -288,7 +306,7 @@ export function createStage(host,lost){
   }else if(gal.visible){
    const orbit=mode===1||e.id==='galactic-year'
    gal.rotation.set(-.68,.04,-.24)
-   gal.scale.setScalar(.9)
+   gal.scale.setScalar(mode===1?(follow?2.15:1.07):.9)
    stars.scale.z=1
    stars.material.uniforms.fade.value=.42*clamp(Math.min(host.clientWidth,host.clientHeight)/500,.56,1)
    steam.scale.y=.75
@@ -296,17 +314,25 @@ export function createStage(host,lost){
    // Keep the bead on the orbital plane at every viewing angle.
    // In history this interval starts exactly one galactic year ago.
    sun.position.copy(point(1.48,mode===1?p:orbit?myr/Math.abs(e.t):0))
+   if(mode===1&&follow){
+    // Translate the full inclined orbit so the star stays in the viewfinder.
+    sun.updateWorldMatrix(true,false)
+    front.position.setFromMatrixPosition(sun.matrixWorld).negate()
+   }
    mini.visible=!orbit&&e.cue==='galaxy'
    const incoming=mini.visible?cosmos.interval(e,myr):0
    mini.scale.setScalar(.31);mini.position.set(-1.48+.86*incoming,.97*(1-incoming),.29);mini.rotation.x=1.2
    // Filtering the milestones changes their spacing, never their alignment.
    wake.rotation.z=-tau*(mode===1?p:orbit?myr/Math.abs(e.t):0)
    lanes.rotation.z=stars.rotation.z=orbit?0:-.7*(myr+13800)/13800
-  }else if(cosmos.root.visible)cosmos.update({mode,planet,days,event:e,myr,focus})
+  }else if(cosmos.root.visible){
+   if(mode===3&&!focus)front.scale.multiplyScalar(1.11)
+   cosmos.update({mode,planet,days,event:e,myr,focus})
+  }
   renderer.render(scene,cam)
   return trans<1
  }
- return {draw,resize,pin,dial,lower(){small=true;resize()},stats:()=>({...renderer.info.render,pixel}),
+ return {draw,resize,pin,dial,landmark,pickPlanet,lower(){small=true;resize()},stats:()=>({...renderer.info.render,pixel}),
   dispose(){
    canvas.removeEventListener('webglcontextlost',lost)
    scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})

@@ -24,7 +24,7 @@ const unit=(n,k)=>num(n)+(k?' ஆண்டுகள்':' years')
 const low=matchMedia('(prefers-reduced-motion: reduce)')
 export function start(){
  let {s,k}=fromHash(location.hash)
- let play=!low.matches&&s.mode<=1,still=low.matches,focus=false,stage,frame=0,old=0,dirty='',current='',lowered=false,showText=true,showMeaning=true,showSacred=true
+ let play=!low.matches&&s.mode<=1,still=low.matches,focus=true,follow=false,stage,frame=0,old=0,dirty='',current='',lowered=false,showText=true,showMeaning=true,showSacred=true
  let gold=false,visible=true,version=0
  const tr=(a,b)=>k?b:a
  const name=i=>ages[i].name[k]+tr(' Yuga',' யுகம்')
@@ -38,6 +38,8 @@ export function start(){
    <div id="stage">
     <div id="sky" role="img"><div id="static" hidden></div></div>
     <div id="pins" hidden></div>
+    <button id="perspective" hidden></button>
+    <span id="landmark" hidden></span>
     <button id="orbitNote" hidden></button>
     <div id="zoom"><button id="plus">${svg('plus')}</button><button id="reset">${svg('reset')}</button><button id="minus">${svg('minus')}</button></div>
     <div id="badge"></div><button id="tilt">${svg('tilt')}</button><span id="hint" role="status"></span>
@@ -63,17 +65,35 @@ export function start(){
  const cam=motion($('sky'),schedule,state=>{
   $('tilt').setAttribute('aria-pressed',state==='on')
   $('hint').textContent=state==='missing'?tr('Tilt unavailable · Drag to look around','சாய்வு கிடைக்கவில்லை · இழுத்துப் பாருங்கள்'):state==='wait'?tr('Tilt gently','மெதுவாகச் சாயுங்கள்'):''
- },(x,y)=>{if(s.mode===3)planetZoom();else if(s.mode===0)aboutAge();else if(s.mode===1)info();else sourcesForEvent()},{
-   allowTurn:()=>s.mode===0&&cameraReady(),
+ },(x,y)=>{
+   if(s.mode===3){
+    if(!cameraReady())return pick()
+    if(focus)return planetZoom()
+    const target=stage.pickPlanet(x,y)
+    if(target===8)return solarHistory()
+    if(target!==null)visitPlanet(target)
+   }else if(s.mode===1){
+    if(cameraReady())trackSun()
+    else info()
+   }else if(!s.mode)aboutAge()
+   else sourcesForEvent()
+ },{
+   allowTurn:()=>cameraReady()&&(!s.mode||s.mode===1&&!follow),
    onRim:(x,y)=>{
-    const r=stage.dial(x,y)?.radius
-    return r>1.91&&r<2.42
+    const r=stage.dial(x,y,s.mode===1)?.radius
+    return s.mode===1?Math.abs(r-1.48)<.22:r>1.91&&r<2.42
    },
    turn:(x,y)=>{
-    const reading=stage?.dial(x,y)
-    if(!s.mode&&reading&&reading.radius>.15){s.pos[0]=reading.fraction;pause();sync()}
+    const reading=stage?.dial(x,y,s.mode===1)
+    if(s.mode<=1&&reading&&reading.radius>.15){s.pos[s.mode]=reading.fraction;pause();sync()}
    }
  })
+ function visitPlanet(i){s.planet=i;focus=true;cam.reset();sync(true)}
+ function trackSun(){follow=!follow;cam.reset();sync(true)}
+ function solarHistory(){
+  s.tracks.add('sun');selectEvent(s,'solar-nebula');s.direction=1
+  play=!still&&!low.matches;old=0;switchMode(2)
+ }
  function cameraReady(){return stage&&!still}
  function open(title,content){
   pause();cam.stop();$('title').textContent=title;$('page').innerHTML=content
@@ -86,11 +106,10 @@ export function start(){
   const {age}=point(s),a=ages[age]
   open(name(age)+' · '+a.sanskrit,`
    ${illumination(age,k)}
-   ${!still?'<p>'+tr('Each trail of light marks one of Dharma’s four supports. The outer light follows your place in the cycle.','ஒவ்வொரு ஒளித்தடமும் தர்மத்தின் நான்கு ஆதாரங்களில் ஒன்றைக் குறிக்கிறது. வெளி வட்டத்தில் ஒளிரும் சுடர் காலச் சுழற்சியில் உங்கள் இடத்தைக் காட்டுகிறது.')+'</p>':''}
+   <h3>${a.quality[k]}</h3><p>${a.story[k]}</p><blockquote>${a.practice[k]}</blockquote>
    ${eyebrow(tr('Traditional calculation','மரபுக் கணக்கு'))}
    <p>${unit(a.years,k)} · ${a.years*100/total}% · ${tr('Dharma','தர்மம்')} ${4-age}/4</p>
    <p>${tr('The Bhāgavatam pictures Dharma as a bull. Each leg is a support for right living. The four ages trace what happens as those supports give way.','பாகவதத்தில் தர்மம் ஒரு காளையின் உருவில் வருகிறது. ஒவ்வொரு காலும் அறவாழ்வின் ஓர் ஆதாரம். அந்த ஆதாரங்கள் தளர்வதை நான்கு யுகங்கள் காட்டுகின்றன.')}</p>
-   ${eyebrow(tr('Reflection','சிந்தனை'))}<h3>${a.quality[k]}</h3><p>${a.story[k]}</p><blockquote>${a.practice[k]}</blockquote>
    ${a.refs.map(id=>{const v=anchors[id];return `<hr>${eyebrow(tr('Scripture · Bhagavad Gītā','திருநூல் · பகவத் கீதை')+' '+id)}<p lang="sa" class="verse">${v.sanskrit}</p>
    <p lang="sa-Latn" class="roman">${v.iast}</p><h3>${tr('A reading of the verse','செய்யுளின் கருத்து')}</h3><p>${v.meaning[k]}</p>${refLink(id)}`}).join('')}
    <p class="muted">${tr('Readings follow Annie Besant’s fourth edition (1922). The images of everyday life are reflections.','கருத்துரைகள் அன்னி பெசன்ட்டின் நான்காம் பதிப்பை (1922) அடிப்படையாகக் கொண்டவை. அன்றாட வாழ்வின் காட்சிகள் சிந்தனைக்கானவை.')}</p>
@@ -128,7 +147,7 @@ export function start(){
    `<button id="today" class="primary">${tr('Go to the present','இன்றைக்குச் செல்க')} →</button>`)
   $('rewind').onclick=()=>{
    dialog.close();pause();s.speed=1;s.direction=1;s.pos[s.mode]=0
-   if(s.mode===3){s.planet=2;focus=false}
+   if(s.mode===3){s.planet=2;focus=true}
    cam.reset();sync(true)
   }
   $('quiet').onchange=e=>{still=e.target.checked;load();sync(true)}
@@ -147,7 +166,7 @@ export function start(){
    `<button class="item" data-i="${i}" aria-pressed="${planet?s.planet===i:e===x}"><span>${planet?x.name[k]:x.title[k]}</span><small>${planet?num(x.au,3)+' AU':x.date[k]}</small></button>`).join(''))
   $('page').querySelectorAll('button').forEach(b=>b.onclick=()=>{
    const i=+b.dataset.i
-   if(planet)s.planet=i;else selectEvent(s,list[i].id)
+   if(planet){s.planet=i;focus=true;cam.reset()}else selectEvent(s,list[i].id)
    dialog.close();sync(true)
   })
  }
@@ -222,12 +241,23 @@ export function start(){
   if(row.dataset.set===key)return
   row.dataset.set=key;delete row.dataset.quarter
   label('ages',scale[mode][k])
+  if(mode===3){
+   row.replaceChildren(...planets.map((planet,i)=>{
+    const b=document.createElement('button')
+    b.style.setProperty('--age','#ffddaa')
+    b.style.setProperty('--body','#'+planet.color.toString(16).padStart(6,'0'))
+    b.textContent=planet.name[k]
+    b.onclick=()=>visitPlanet(i)
+    return b
+   }))
+   return
+  }
   const stops=mode===2?['big-bang','solar-nebula','earth-forms','today']:[]
   row.replaceChildren(...ages.map((a,i)=>{
    const b=document.createElement('button'),title=document.createElement('span'),detail=document.createElement('small')
    b.style.setProperty('--age',colour[i]);b.dataset.j=i
    title.textContent=[a.name[k],(25*i)+'%',[tr('Origins','தோற்றம்'),tr('Sun','சூரியன்'),tr('Earth','பூமி'),tr('Today','இன்று')][i],tr('Day ','நாள் ')+Math.round(i*365.25/4)][mode]
-   detail.textContent=mode===0?num(a.years):mode===1?num(230*i/4,1)+tr(' Myr',' மி.ஆ.'):mode===2?[tr('13.8 bn yr','1380 கோடி'),tr('4.6 bn yr','460 கோடி'),tr('4.54 bn yr','454 கோடி'),tr('Present','இப்போது')][i]:num(i*25)+'%'
+   detail.textContent=mode===0?num(a.years):mode===1?(k?num(23*i/4,2)+' கோடி':num(230*i/4,1)+' million yr'):mode===2?[tr('13.8 bn yr','1380 கோடி'),tr('4.6 bn yr','460 கோடி'),tr('4.54 bn yr','454 கோடி'),tr('Present','இப்போது')][i]:num(i*25)+'%'
    b.append(title,detail)
    b.onclick=()=>{
     if(!mode){chooseAge(i);return}
@@ -270,8 +300,9 @@ export function start(){
    if(showText)h+=text(tr('Find the gold light on the ring. It carries Earth and all her neighbours around the heart of the Milky Way. Our Sun travels in the Orion Spur at about 828,000 km/h.','வளையத்தில் ஒளிரும் பொன்னிறச் சுடரைக் காணுங்கள். சூரியன் பூமியையும் பிற கோள்களையும் தன்னுடன் அழைத்துச் செல்கிறது. பால்வீதியின் ஓரையன் கிளையில் அதன் வேகம் மணிக்கு சுமார் 8,28,000 கி.மீ.'))
    if(showSacred)h+=`<div class="sub">≈ ${turns.toFixed(2)} ${tr('Mahāyugas in one orbit','மகாயுகங்கள் ஒரு சுற்றில்')}</div>`
    if(showSacred)h+=text(tr('One Mahāyuga takes '+share.toFixed(3)+'% of this time.','ஒரு மகாயுகம் இந்தக் காலத்தில் '+share.toFixed(3)+'% ஆகும்.'))
-   action(tr('Follow the Sun','சூரியனைத் தொடர்க')+' →',()=>{s.tracks.add('sun');selectEvent(s,'solar-nebula');s.direction=1;play=!still&&!low.matches;old=0;switchMode(2)},true)
-   action(tr('Compare','ஒப்பிடுக'),info);badge=tr('Sun · Model orbit','சூரியன் · மாதிரிப் பாதை')
+   action(tr('The Sun’s story','சூரியனின் கதை')+' →',solarHistory,true)
+   action(tr('Compare','ஒப்பிடுக'),info)
+   badge=follow?tr('Travelling with the Sun','சூரியனுடன் பயணம்'):tr('Drag the gold orbit','பொன் வளையத்தை இழுக்கவும்')
   }else if(m===2){
    h=hh(tr('Science','அறிவியல்')+'　/　'+trackName[e.track][k],e.title[k],e.date[k])
    if(showText)h+=text(e.detail[k])+`<div class="muted">${e.certainty[k]}</div>`
@@ -288,9 +319,9 @@ export function start(){
     [tr('Orbit','சுற்று'),num(p.orbit,2)+day+' · '+tr('prograde','நேர்த்திசை')],
     [tr('Axial tilt','அச்சுச் சாய்வு'),p.tilt+'°']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`
    action(tr('Choose planet','கோளைத் தேர்க'),pick,true)
-   action(focus?tr('Orbits','சுற்றுப்பாதை'):tr('Close up','அருகில்'),planetZoom)
+   if(!still)action(focus?tr('Orbits','சுற்றுப்பாதை'):tr('Close up','அருகில்'),planetZoom)
    action(tr('Compare','ஒப்பிடுக'),compare)
-   badge=focus?tr('Surface study','மேற்பரப்புக் காட்சி'):tr('Distances & sizes compressed','சுருக்கிய அளவும் தொலைவும்')
+   badge=focus?tr('Drag to turn','இழுத்துச் சுழற்றவும்'):tr('Tap a planet · Sizes and distances compressed','கோளைத் தொடவும் · சுருக்கிய அளவும் தொலைவும்')
   }
   $('chapter').innerHTML=h
   if(!still&&!low.matches&&$('chapter').animate)$('chapter').animate([{opacity:.5,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:340,easing:'ease-out'})
@@ -306,9 +337,16 @@ export function start(){
    $('static').innerHTML=!m?stillChakra(age,gold):`<div class="seal" data-scale="${m}"><div>${[a.sanskrit,'✧',trackName[e.track][k],p.name[k]][m]}</div></div>`
   }
   $('stage').dataset.mode=m
+  const view=$('perspective')
+  view.hidden=!cameraReady()||m!==1&&m!==3
+  view.textContent=m===1?(follow?tr('Whole galaxy','முழுப் பால்வீதி'):tr('Follow the Sun','சூரியனைத் தொடர்க')):
+    (focus?tr('All orbits','சுற்றுப்பாதைகள்'):tr('Close up','அருகில்'))
+  view.onclick=m===1?trackSun:planetZoom
+  $('landmark').hidden=true
+  $('landmark').textContent=m===1?tr('Sun','சூரியன்'):p.name[k]
   document.documentElement.style.setProperty('--accent',!m?colour[age]:'#f1cb94')
   delete $('ages').dataset.quarter
-  const here=m===2?['big-bang','solar-nebula','earth-forms','today'].indexOf(e.id):!m?age:-1
+  const here=m===2?['big-bang','solar-nebula','earth-forms','today'].indexOf(e.id):!m?age:m===3?s.planet:-1
   for(const [id,choice] of [['scales',m],['ages',here]])Array.from($(id).children).forEach((b,j)=>b.setAttribute('aria-pressed',choice===j))
   $('axis').textContent=[tr('Mahāyuga · 4,320,000 years','மகாயுகம் · 43,20,000 ஆண்டுகள்'),tr('Galactic orbit · 230 million years','பால்வீதி · 23 கோடி ஆண்டுகள்'),tr('Milestones · variable scale','நிகழ்வுகள் · மாறும் அளவு'),tr('One Earth year','ஒரு பூமி ஆண்டு')][m]
   label('range',$('axis').textContent)
@@ -323,7 +361,7 @@ export function start(){
   const q=point(s),key=[s.mode,q.age,q.i,s.planet,k,focus,still,s.direction].join('/')
   if(force||dirty!==key){dirty=key;paint(q)}
   const {p,days,myr}=q
-  if(s.mode===1||s.mode===3){
+  if(s.mode===1){
    const row=$('ages'),quarter=Math.min(3,Math.floor(p*4))
    if(row.dataset.quarter!==String(quarter)||force){
     row.dataset.quarter=quarter
@@ -381,7 +419,13 @@ export function start(){
   // even when the clock is stopped or returning from a background tab.
   if(resizePending){stage.resize();resizePending=false}
   const moving=cam.step(dt||.016,low.matches)
-  const animating=stage.draw({...point(s),...s,focus,gold},cam.view,now,low.matches)
+  const animating=stage.draw({...point(s),...s,focus,gold,follow},cam.view,now,low.matches)
+  if(s.mode===1||s.mode===3&&!focus){
+   const tag=$('landmark'),[x,y]=stage.landmark(s.mode===1?-1:s.planet)
+   tag.hidden=x<9||x>91||y<5||y>94
+   tag.style.left=x+'%';tag.style.top=y+'%'
+   tag.classList.toggle('below',y<24)
+  }
   if(!s.mode)for(let i=0;i<4;i++){
    const [x,y]=stage.pin(i),b=$('pins').children[i]
    if(!b)continue
@@ -463,7 +507,7 @@ export function start(){
  $('lang').onclick=()=>{k=1-k;setup()}
  $('close').onclick=()=>dialog.close()
  $('settings').onclick=settings;$('info').onclick=info
- $('tilt').onclick=cam.toggle;$('reset').onclick=cam.reset
+ $('tilt').onclick=cam.toggle;$('reset').onclick=()=>{follow=false;cam.reset();sync(true)}
  const zoom=n=>cam.set(cam.goal.x,cam.goal.y,cam.goal.zoom+n)
  $('plus').onclick=()=>zoom(.22);$('minus').onclick=()=>zoom(-.22)
  document.addEventListener('keydown',e=>{
