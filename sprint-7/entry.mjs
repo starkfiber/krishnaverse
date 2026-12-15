@@ -11,5 +11,5 @@ if(inStory()){
   }
   window.addEventListener('popstate',enter,true)
   window.addEventListener('hashchange',enter,true)
-  import('../stars.js?v=13')
+  import('../stars.js?v=14')
 }
