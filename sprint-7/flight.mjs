@@ -345,6 +345,7 @@ export function flyStage(host,route,seed,lost){
  const space=new T.Group()
  space.name='Between readings';scene.add(space)
  farSky(space,shared)
+ const times=threeTimes(space,shared)
  const field=transit(rnd,shared)
  space.add(field)
  const systems=encounters.map((params,i)=>galaxy(space,params,i,rnd,route,shared))
@@ -362,6 +363,7 @@ export function flyStage(host,route,seed,lost){
  }
  resize()
  function draw(u,seconds,view,energy,phase=0,expansive=false,pilot=null,reading=null,readingLight=1){
+  const fade=pilot?.fade??Number(!!pilot||expansive)
   const j=Math.round(u),portrait=cam.aspect<1.04
   const at=route.position(u)
   const distance=Math.abs(u-j)
@@ -374,32 +376,36 @@ export function flyStage(host,route,seed,lost){
   const dx=view.x*.85+.126*sin(a+u),dy=view.y*.68+.096*cos(a)
   cam.position.set(at.x+dx,at.y+dy,at.z+4.78)
   // The angle remains steady in free flight rather than pumping at each stop.
-  const fov=(portrait?58:48)+(pilot||expansive?0:crossing*4+weights[2]*2.5-weights[8]*2.5)
+  const fov=(portrait?58:48)+(1-fade)*(crossing*4+weights[2]*2.5-weights[8]*2.5)
   cam.fov=fov/(1+(view.zoom-1)*.6)
   if(pilot){
    const speed=limit(Math.abs(pilot.v)/.48)
    cam.fov+=8*smooth(speed)
   }
   cam.updateProjectionMatrix()
-  cam.lookAt(at.x-dx*.21,at.y-dy*.2-(expansive?.06:portrait?.36:.32),at.z)
+  cam.lookAt(at.x-dx*.21,at.y-dy*.2-(.06*fade+(1-fade)*(portrait?.36:.32)),at.z)
   if(pilot){
+   const grounded=fade<1?cam.quaternion.clone():null
    const bank=sin((u-1)*1.15)*.54
    const arc=-1.14*Math.exp(-((u-2)**2)/1.33)+1.08*Math.exp(-((u-7)**2)/1.15)
-   cam.position.set(at.x+pilot.x+bank,at.y+pilot.y+arc,at.z+4.78)
+   cam.position.x+=(pilot.x+bank-dx)*fade
+   cam.position.y+=(pilot.y+arc-dy)*fade
    cam.lookAt(at.x+bank*.63+pilot.x*.32+pilot.yaw*2,at.y+arc*1.55+pilot.y*.32-pilot.pitch*2,at.z)
    // Bank into the curve with the same damped input used by the pilot.
    cam.rotateZ(-pilot.yaw*.105+Math.sin(u*Math.PI*.5)*pilot.v*.055)
+   if(grounded)cam.quaternion.slerp(grounded,1-fade)
   }
   cam.updateMatrixWorld()
   // Nothing from the other readings should surface while crossing them.
-  const visibility=pilot||expansive||j===0||j===9||reading!==null&&j!==reading
-    ?0:smooth(readingLight)*(1-smooth((distance-.015)/.14))
+  const visibility=fade===1||j===0||j===9||reading!==null&&j!==reading
+    ?0:(pilot?1-fade:smooth(readingLight))*(1-smooth((distance-.015)/.14))
   hero.root.visible=visibility>.001
   if(hero.root.visible)hero.update(j,seconds,limit((view.zoom-.74)/1.1),visibility,cam,view)
   space.visible=exposure>.0001&&!(hero.ready&&visibility>=.999)
+  times.show(u,space.visible?exposure*fade:0,pilot)
   if(space.visible){
    // Do not interrupt a landed illustration. Time on this path is reversible.
-   const reveal=(expansive||pilot)?exposure:0
+   const reveal=exposure*fade
    ocean(cam.position.z,reveal);rings(cam.position.z,reveal)
    shared.velocity.value=pilot?limit(Math.abs(pilot.v)/.48):0
    shared.seconds.value=seconds
@@ -414,7 +420,7 @@ export function flyStage(host,route,seed,lost){
   if(failed){failed=false;lost({preventDefault(){}})}
  }
  return {
-  draw,resize,prepare:()=>hero.loaded,
+  draw,resize,caption:times.caption,prepare:()=>Promise.all([hero.loaded,times.ready]).then(([ok])=>ok),
   lower(){
    small=true
    field.geometry.setDrawRange(0,7600)
@@ -424,9 +430,92 @@ export function flyStage(host,route,seed,lost){
   stats:()=>({...r.info.render,ratio:ratio.value}),
   dispose(){
    canvas.removeEventListener('webglcontextlost',lost)
-   hero.dispose?.();dust.dispose()
+   times.dispose();hero.dispose?.();dust.dispose()
    scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();o.material?.dispose()})
    r.dispose();canvas.remove()
   }
  }
+}
+
+// Each encounter occupies an interval along the same reversible camera path.
+// Derive both the reading and the light from distance, including at zero speed.
+export function timeWindows(u){
+ const index=u<2.7?0:u<6.3?1:2
+ const offset=(u-[1.33,4.5,7.67][index])/[1.19,1.72,1.19][index]
+ const a=limit((1-Math.abs(offset))/.83)
+ return {index,offset,alpha:a*a*a*(a*(6*a-15)+10)}
+}
+function threeTimes(parent,shared){
+ const maps=new Map()
+ let closed=false
+ const ready=Promise.all(['plain','sight'].map(async id=>{
+  if(typeof Image==='undefined')return
+  const im=new Image()
+  im.src=new URL('./art/'+id+'.webp?v='+(id==='plain'?10:9),import.meta.url).href
+  try{await im.decode()}catch{return}
+  if(closed||id==='plain'&&im.naturalHeight!==2048)return
+  const tex=new T.Texture(im)
+  tex.needsUpdate=true
+  maps.set(id,tex)
+ }))
+ const uniforms={...shared,story:{value:null},panel:{value:0},weight:{value:0},
+  distanceAlong:{value:0},drift:{value:new T.Vector2()}}
+ const scene=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+  uniforms,transparent:true,depthTest:false,depthWrite:false,
+  vertexShader:`varying vec2 ndc;
+   void main(){ndc=position.xy;gl_Position=vec4(ndc,0.,1.);}`,
+  fragmentShader:medium+`
+   varying vec2 ndc;
+   uniform float panel,aspect,weight,distanceAlong,seconds;
+   uniform sampler2D story;
+   uniform vec2 drift;
+   void main(){
+    bool now=panel==1.;
+    float wide=smoothstep(.58,1.44,aspect);
+    float gate=now?1.5:.75;
+    // Make space for the helm on narrow screens. Preserve each face's aspect.
+    float height=(now?1.17:1.06)*mix(.67,1.,wide)*exp(.225*distanceAlong);
+    vec2 p=ndc-vec2(0.,mix(.235,.09,wide))-drift;
+    vec2 coord=.5+.5*p*vec2(aspect/gate,1.)/height;
+    if(now)coord.x+=.055;
+    vec2 edge=min(coord,1.-coord);
+    if(min(edge.x,edge.y)<.002)discard;
+    vec2 st=now?coord:.5*(coord+vec2(step(1.5,panel),0.));
+    vec3 color=texture2D(story,st).rgb;
+    vec2 sky=coord*vec2(gate,1.);
+    float fog=cloud(sky*6.+vec2(.1*seconds,distanceAlong));
+    float detail=cloud(sky*21.+fog*2.-seconds*.085);
+    float haze=.6*fog+.4*detail-.5;
+    // Erode only the cloud boundary. Skin, hands and drapery keep their contours.
+    float rim=min(edge.x*gate,edge.y);
+    float arc=length((coord-.5)*vec2(1.65,1.41));
+    float mask=min(rim,.87-arc)+.112*haze;
+    float depth=mask-.245*(1.-weight);
+    float veil=smoothstep(-.044,.158,depth)*smoothstep(.003,.09,rim);
+    vec3 ember=panel==0.?vec3(.4,.67,1.):vec3(1.,.71,.36);
+    color+=ember*(.11+.16*detail)*bell((depth-.06)*16.);
+    if(now){
+     vec2 v=(coord-vec2(.554,.546))*vec2(1.5,1.);
+     color+=ember*bell(length(v)*7.)*(.12+.07*cos(seconds*1.6));
+    }
+    gl_FragColor=vec4(color,weight*veil);
+   }`
+ }))
+ scene.name='The three times'
+ scene.renderOrder=-4;scene.frustumCulled=false;scene.visible=false;parent.add(scene)
+ let caption=null
+ return {ready,caption:()=>caption,show(u,light,pilot){
+  const {index,offset,alpha}=timeWindows(u)
+  const map=maps.get(index===1?'sight':'plain')
+  const a=map?alpha*light:0
+  caption=a>.001?{index,opacity:smooth((a-.26)/.58)}:null
+  scene.visible=a>.001
+  if(!scene.visible)return
+  uniforms.story.value=map
+  uniforms.panel.value=index
+  uniforms.weight.value=a
+  uniforms.distanceAlong.value=offset
+  uniforms.drift.value.set(-.036*(pilot?.x||0)-.11*(pilot?.yaw||0)+.05*offset,
+   -.03*(pilot?.y||0)+.075*(pilot?.pitch||0))
+ },dispose(){closed=true;for(const tex of maps.values())tex.dispose();maps.clear()}}
 }

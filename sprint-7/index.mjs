@@ -337,11 +337,11 @@ export async function openStory(){
   const cover=new Image()
   cover.alt='';cover.src=new URL('./art/immensity.png',import.meta.url).href
   cover.id='threshold';document.body.append(cover)
-  let loaded=false
+  let loaded=false,openedAt=null
   cover.decode().then(()=>{loaded=true},()=>{})
   const style=document.createElement('link')
   style.rel='preload';style.as='style'
-  style.href=new URL('./pilgrimage.css',import.meta.url).href
+  style.href=new URL('./pilgrimage.css?v=10',import.meta.url).href
   document.head.append(style)
   for(const file of ['garden','hearth','orchard','offering']){
    const asset=new Image();asset.src=new URL('./art/'+file+'.webp',import.meta.url).href
@@ -365,9 +365,11 @@ export async function openStory(){
    if(!alive||!stage||quiet||document.hidden||reduced.matches||dialog.open){cancel();return}
    const f=clamp((now-start)/2850,0,1),smooth=f*f*f*(10+f*(-15+6*f))
    try{stage.depart(smooth)}catch{cancel();noGL();return}
-   const blend=clamp((smooth-.39)/.56,0,1)
-   cover.style.opacity=loaded?blend:0
-   if(f<1){requestAnimationFrame(travel);return}
+   // Give a late first decode the same soft entrance as a warm cache.
+   if(loaded&&openedAt===null)openedAt=now
+   const blend=loaded?Math.min(clamp((smooth-.39)/.56,0,1),clamp((now-openedAt)/1100,0,1)):0
+   cover.style.opacity=blend*blend*(3-2*blend)
+   if(f<1||(loaded&&blend<1)){requestAnimationFrame(travel);return}
    window.removeEventListener('keydown',cancel,true)
    // Keep a decoded frame above the router until the flight renderer has drawn.
    if(loaded){

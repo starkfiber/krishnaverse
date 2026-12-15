@@ -75,12 +75,15 @@ function mesh(parent,geometry,mat){
 }
 export async function create(container,onLoss){
  const images=await Promise.all(art.map(async url=>{const im=new Image();im.src=url;await im.decode();return im}))
+ const alternate=new Image()
+ alternate.src=new URL('./art/plain.webp?v=10',import.meta.url).href
+ try{await alternate.decode();if(alternate.naturalHeight===2048)images.push(alternate)}catch{/* use the open expressions */}
  const textures=images.map(im=>{const tex=new T.Texture(im);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;return tex})
  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power',alpha:false})
  const canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(36,1,.1,80)
  const resources=new AbortController(),t={value:0},u={t,offset:{value:new T.Vector2()},lens:{value:1},aspect:{value:1.5},vision:{value:0},shadow:{value:0},home:{value:0}}
  u.departure={value:0};u.cosmic={value:textures[1]};u.evening={value:textures[2]}
- const place=countryside(T,scene,textures[0],textures[3])
+ const place=countryside(T,scene,textures[0],textures[3],textures[4])
  let failed=false
  renderer.debug.onShaderError=()=>{failed=true}
  const bg=mesh(scene,new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,uniforms:u,

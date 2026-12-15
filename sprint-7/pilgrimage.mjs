@@ -49,7 +49,8 @@ export function start(){
  let prepared=false,quiet=low.matches,active=!quiet,auto=false,stage,frameId=0,last=0,elapsed=0,alive=true,request=0
  const seed=crypto.getRandomValues(new Uint32Array(1))[0],walk=journey(seed)
  const craft=pilot(),pressed=new Set()
- let flying=false,readingLight=1
+ let flying=false,readingLight=1,flightLight=0
+ const pilotView=()=>flying||flightLight>0?craft.state:null
  let expansive=false,roam=false,orbit=0,dir=1
  let progress=at,from=at,transit=0,hold=0,version=0,lastPhoto=-1,manual=false,level=0
  const tr=(a,b)=>k?b:a
@@ -70,6 +71,7 @@ export function start(){
    <div id="engine"><button id="reverse">−</button><button id="thrust"></button><button id="ahead">+</button></div>
    <div id="instructions"></div>
   </div>
+  <div id="witness" role="status" aria-atomic="true"><b></b><span></span></div>
   <div id="tip" role="status"></div>
   <section id="deck">
    <div id="caption" aria-live="polite" aria-atomic="true">
@@ -147,6 +149,7 @@ export function start(){
   q('#index b').textContent=('0'+(at+1)).slice(-2)+' / 10'
   $('follow').textContent=tr('Follow ','தொடர்க · ')+lenses[walk.destination[at]].name[k]+' ↗'
   $('follow').hidden=at===9
+  if(flying)helmLabels()
   if(!expansive&&!quiet&&active&&!low.matches)$('caption').animate([{opacity:.48,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:550,easing:'ease-out'})
   updateButtons();paint()
  }
@@ -160,7 +163,11 @@ export function start(){
   if(n<0||n>9)return
   if(!walkOn)auto=false
   if(flying||roam||n!==at)readingLight=0
-  if(flying){flying=false;expansive=false;craft.reset();pressed.clear()}
+  if(flying){
+   flying=false;expansive=false;pressed.clear();craft.state.throttle=0
+   if(active&&!low.matches)readingLight=1
+   witness()
+  }
   roam=false
   from=progress;at=n;transit=0;hold=0;manual=false
   if(quiet||!active||low.matches||Math.abs(at-progress)>3){progress=from=at}
@@ -222,10 +229,14 @@ export function start(){
    }
   }
   // Let the illustration settle into the reading, including after a direct landing.
+  flightLight=active?limit(flightLight+(flying?dt:-dt)/1.18):Number(flying)
+  craft.state.fade=flightLight**2*(3-2*flightLight)
+  if(!flying)craft.state.v*=Math.exp(-6*dt)
   if(expansive)readingLight=0
+  else if(flightLight>0)readingLight=1
   else if(low.matches||!active)readingLight=1
   else readingLight=Math.min(1,readingLight+dt/.72)
-  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive,flying?craft.state:null,at,readingLight)}catch{fallback();return}
+  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive,pilotView(),at,readingLight);witness()}catch{fallback();return}
   if(!stage)return
   uncover()
   $('plate').style.visibility=progress>=.61&&progress<=8.39?'hidden':'visible'
@@ -237,7 +248,7 @@ export function start(){
   request++;pause();cancelAnimationFrame(frameId);frameId=0
   prepared=false;stage?.dispose();stage=null;quiet=true;probe.hidden=true
   $('plate').style.visibility='visible'
-  flying=false;craft.reset();expansive=false;manual=false;progress=at;translate()
+  flightLight=0;flying=false;craft.reset();expansive=false;manual=false;progress=at;translate()
  }
  async function load(){
   if(quiet){launchOnce=false;fallback();return}
@@ -303,6 +314,25 @@ export function start(){
    }
   }catch{if(v===version&&$('edition'))$('edition').textContent=tr('Open the reader to see the verse.','செய்யுளைக் காண கீதையைத் திறக்கவும்.')}
  }
+ const moments=[
+  [['Past','கடந்த காலம்'],['Across the Yamunā, a father carries Krishna.','கண்ணனைத் தலையில் சுமந்து யமுனையைக் கடக்கிறார் வசுதேவர்.']],
+  [['Present','நிகழ்காலம்'],['Arjuna sees all worlds gathered in Krishna.','கண்ணனின் திருவுருவில் எல்லா உலகங்களையும் காண்கிறான் அர்ஜுனன்.']],
+  [['Future','எதிர்காலம்'],['In the shade of a tree you planted, a child hears the Gītā.','நீ நட்ட மரத்தின் நிழலில் ஒரு குழந்தை கீதையைக் கேட்கிறது.']]
+ ]
+ const witnessBox=$('witness')
+ let prior=''
+ function witness(){
+  const cue=flying?stage.caption():null
+  const key=cue?cue.index+'-'+k:''
+  if(key!==prior){
+   prior=key
+   const row=moments[cue?.index]
+   witnessBox.firstChild.textContent=row?row[0][k]:''
+   witnessBox.lastChild.textContent=row?row[1][k]:''
+  }
+  $('instructions').style.opacity=cue?Math.max(0,1-cue.opacity*3):1
+  witnessBox.style.opacity=cue?Math.max(0,(cue.opacity-.34)/.66):0
+ }
  function gauges(){
   const d=craft.state.throttle
   const text=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v}
@@ -320,12 +350,17 @@ export function start(){
   go(destination)
   $('passage').focus({preventScroll:true})
  }
- $('launch').onclick=()=>{
-  if(!stage||!prepared||quiet)return
-  flying=active=manual=expansive=true;auto=roam=false;craft.reset();cam.reset()
+ function helmLabels(){
   $('instructions').textContent=tr('Drag to steer · Tap to land nearby','இழுத்துத் திருப்புங்கள் · தொட்டு நுழையுங்கள்')
   label('reverse',tr('Slow down or reverse','வேகத்தைக் குறை அல்லது பின்னோக்கிச் செல்'))
   label('ahead',tr('Fly faster','வேகமாகப் பற'))
+  gauges();witness()
+ }
+ $('launch').onclick=()=>{
+  if(!stage||!prepared||quiet)return
+  if(expansive)flightLight=1
+  flying=active=manual=expansive=true;auto=roam=false;craft.reset();cam.reset()
+  helmLabels()
   power(progress>8.7?-.5:.5);updateButtons();schedule();$('thrust').focus({preventScroll:true})
  }
  $('land').onclick=land
@@ -412,7 +447,7 @@ export function start(){
   if(!alive||!stage)return
   stage.resize()
   if(!prepared||document.hidden)return
-  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive,flying?craft.state:null,at,readingLight)}
+  try{stage.draw(progress,elapsed,cam.view,Math.abs(at-progress),walk.phase,expansive,pilotView(),at,readingLight)}
   catch{fallback()}
  }).observe($('gl'))
  translate();load()

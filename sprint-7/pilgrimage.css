@@ -212,3 +212,16 @@ html[lang=ta] #line{font-size:clamp(16px,1.45vw,22px)}
  #caption{margin:0}
 }
 @media(prefers-reduced-motion:reduce){#practice b{transition:none}}
+
+#witness{display:none;position:absolute;pointer-events:none;inset:auto var(--edge) max(175px,17svh);text-align:center;font:clamp(20px,1.75vw,30px)/1.32 var(--serif);text-wrap:balance;color:#fff7e8;text-shadow:0 1px 4px #000,0 0 16px #01030e,0 0 32px #01030e;opacity:0}
+#witness b{display:block;font:600 12px/2 system-ui;color:#ffda96;letter-spacing:.2em;text-transform:uppercase}
+html[lang=ta] #witness{font-size:clamp(15px,1.35vw,22px);line-height:1.55}
+html[lang=ta] #witness b{letter-spacing:.04em}
+.flying #witness,.flying header #lang{display:block}
+@media(prefers-reduced-motion:no-preference){
+ #cosmos{transition:height .8s ease-in-out}
+ .flying #helm,#caption{animation:arrive .65s ease-out}
+ @keyframes arrive{from{opacity:0}to{opacity:1}}
+}
+@media(max-width:680px){#witness{bottom:218px;font-size:19px}}
+@media(max-height:500px){#witness{bottom:137px;font-size:16px}#witness b{font-size:10px;line-height:1.4}}
