@@ -121,7 +121,7 @@ function lightWheel(parent){
   }}
 }
 export function createStage(host,lost){
- const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'})
+ const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power',preserveDrawingBuffer:true})
  renderer.setClearColor(0,0)
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15
  const cam=new T.PerspectiveCamera(38,1,.1,60),scene=new T.Scene(),front=group(scene)
@@ -236,9 +236,13 @@ export function createStage(host,lost){
   mixFrame.material.uniforms.previous.value=frames[slot]
   focusAt=now
  }
+ let viewport=''
  function resize(){
   const w=host.clientWidth,h=host.clientHeight
   if(!w||!h)return
+  const next=[w,h,devicePixelRatio,small].join('/')
+  if(viewport===next)return
+  viewport=next
   const a=w/h
   cam.aspect=a;cam.fov=360/Math.PI*Math.atan(2.46/7/Math.min(1,a));cam.updateProjectionMatrix()
   pixel=Math.min(devicePixelRatio,small?.9:1.8,(small?760:1360)/Math.max(w,h))

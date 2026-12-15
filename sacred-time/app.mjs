@@ -325,7 +325,7 @@ export function start(){
   const {p,days,myr}=q
   if(s.mode===1||s.mode===3){
    const row=$('ages'),quarter=Math.min(3,Math.floor(p*4))
-   if(row.dataset.quarter!==String(quarter)||force||dirty!==key){
+   if(row.dataset.quarter!==String(quarter)||force){
     row.dataset.quarter=quarter
     Array.from(row.children).forEach((b,i)=>b.setAttribute('aria-pressed',quarter===i))
    }
@@ -353,14 +353,14 @@ export function start(){
   if(still)$('static').style.setProperty('--dial',p*360+'deg')
   schedule()
  }
- function pause(){play=false;controls();position()}
+ function pause(){play=false;old=0;controls();position();schedule()}
  function run(){
   if(still)return
   if(play){pause();return}
   if(s.pos[s.mode]===(s.direction>0?1:0))s.pos[s.mode]=s.direction>0?0:1
   play=true;old=0;controls();schedule()
  }
- let frames=0,elapsed=0,bad=0
+ let frames=0,elapsed=0,bad=0,resizePending=false
  function schedule(){if(!frame&&stage&&visible&&!document.hidden)frame=requestAnimationFrame(render)}
  function render(now){
   const dt=old?Math.min(.12,(now-old)/1000):0
@@ -377,6 +377,9 @@ export function start(){
     frames=0;elapsed=0;bad=0
    }
   }
+  // Resizing clears WebGL pixels. Resize and present in the same frame,
+  // even when the clock is stopped or returning from a background tab.
+  if(resizePending){stage.resize();resizePending=false}
   const moving=cam.step(dt||.016,low.matches)
   const animating=stage.draw({...point(s),...s,focus,gold},cam.view,now,low.matches)
   if(!s.mode)for(let i=0;i<4;i++){
@@ -472,9 +475,10 @@ export function start(){
    else if(e.key==='0')cam.reset()
  })
  low.addEventListener('change',()=>{if(low.matches)fallback()})
- new ResizeObserver(()=>{stage?.resize();schedule()}).observe($('sky'))
+ new ResizeObserver(()=>{resizePending=true;schedule()}).observe($('sky'))
  new IntersectionObserver(([e])=>{visible=e.isIntersecting;old=0;schedule()}).observe($('sky'))
- document.addEventListener('visibilitychange',()=>{old=0;schedule()})
+ document.addEventListener('visibilitychange',()=>{old=0;resizePending=true;schedule()})
+ window.addEventListener('pageshow',()=>{old=0;resizePending=true;schedule()})
  window.addEventListener('hashchange',()=>{if(!location.hash.startsWith('#chakra'))return;({s,k}=fromHash(location.hash));play=false;dialog.close();setup()})
  window.addEventListener('pagehide',e=>{if(e.persisted){pause();return}cam.dispose();stage?.dispose()})
  setup();load()
