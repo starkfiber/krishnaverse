@@ -1,52 +1,60 @@
-# Krishnaverse · two 3D maps
-Run npm ci --ignore-scripts --no-audit and python3 build.py dist. Serve dist, internally rewriting /krishnaverse and /krishnaverse/ilangkural to /krishnaverse/index.html. Serve the remaining listed runtime files directly, including nested .mjs modules as JavaScript. The isolated Arjuna study opens at #darshan or #journey. See docs/sprint-7 for its review limits.
+<div align="center">
 
-The Gītā reader opens at 2.47. Each record in gita.json links to its discourse revision. The public-domain work is The Bhagavad-Gita, fourth edition (1922), Sanskrit with English by Annie Besant. https://en.wikisource.org/wiki/Bhagavad-Gita_(Besant_4th)
-The adapted transcription is credited to English Wikisource contributors under https://creativecommons.org/licenses/by-sa/4.0/ . Whitespace normalised, notes and English number labels omitted, passages grouped by Sanskrit numbering including 13.1. English labels at 17.19 and 18.14 duplicate the next numbers. Editorial chapter headings and lexical connections are navigation aids.
+<img src="lotus.svg" alt="" width="54">
 
-Ilangkural by IK (Infinite Krishna) opens with 110 original Tamil couplet facsimiles with 109 printed English lines and a labelled English adaptation at 8.7 where the book printed a dash, followed by optional editorial pairings for Book One at #b/1.1 through #b/11.10. Older numeric links retain 33 earlier prompts. English and Tamil reflections are companion readings, separate from the original work. Run node book.test.mjs to check the references. Only approved verses and references are included. The full PDF, commentary and private index stay outside this repository. Tamil search and speech use normalized secondary text. The displayed Tamil comes directly from the printed page. Never bundle project history, research or unreviewed inputs.
+# Krishnaverse
 
-## Lotus edition
-Lotus is the only view on both routes. The paired reading index contains 42 editorial comparisons covering 60 distinct verses in all 18 chapters. A chapter invitation takes other verses to a pair. Short word links remain separate. Ilangkural has its own original questions and practices.
+**A place to read the Bhagavad Gītā, walk beside Arjuna and carry one teaching into the day.**
 
-## Daily companion
-Today uses the local calendar. Readers can choose one of three Gītā paths or eleven Ilangkural themes. Language and focus are saved as unencrypted preferences. The earlier daily readings are under More readings. Tamil reflections are original study aids, not verse translations. Find guidance matches themes on the device. Speech uses only voices marked local by the browser.
+[Enter Krishnaverse](https://starkfiber.my/Krishnaverse)　·　[Prepare a talk](TALK.md)　·　[Contribute](CONTRIBUTING.md)
 
-## Krishna Guide
-Run node guide.test.mjs from the repository root with Node 22+. The static build excludes server files. For the SFE host install guide-route.ts as app/api/sfe/krishnaverse/guide/route.ts beside guide-api.mjs and guide-api.d.mts. Allow the exact /api/sfe/krishnaverse/guide path through the host domain dispatcher. Existing SFE session and body validation helpers are required.
+</div>
 
-Ilangkural is by IK (Infinite Krishna). Public prompts are editorial companions. No private manuscript is used.
+[![Krishna and the flute against a sky of galaxies](sprint-7/art/flute.png)](https://starkfiber.my/krishnaverse#beyond/devotion/en)
 
-DeepSeek is limited to explicit chat. The reader, daily content, topic shortcuts and nickname greeting run in the browser. Only verified accounts with consent may submit up to three recent questions for the selected passage. Never include personal details. The host supplies an English verse and optionally one public reflection. No search tools. The client renders edition links independently from generated text. AI interpretations can be inaccurate.
+## What does it mean to care for a tree whose shade you may never sit in?
 
-Keep provider configuration outside the repo and web root. Limits per process are eight requests per account and sixty total per hour, three concurrent. Restart resets counters.
+Begin with [Gītā 2.47](https://starkfiber.my/krishnaverse#gita/2.47/en). Krishna asks Arjuna to act without laying claim to the fruit of his work. The verse ends with a warning that is easy to miss. Letting go of the result can itself become an excuse to do nothing.
 
-## Lotus journeys
-Open #duty/1/en, #remembrance/1/ta or #surrender/1/en. Fourteen steps use thirteen passages. Tamil and English are editorial meditations. The edition remains Sanskrit and English. The guide now accepts only passage-specific response keys, with locally written text for each choice. Unknown choices are withheld. Where no reflection exists, only a reading prompt is offered. Edition changes require explicit review and a new SHA-256 pin. This limits generated text but cannot guarantee the relevance of every choice or replace human review.
+In [Action](https://starkfiber.my/krishnaverse#beyond/action/en), you return to a mango sapling. Feel the soil. If it is dry, water the roots. If it is damp, put down the pail. The practice was coming back to see what the tree needed.
 
-## Private reflections
-Journal entries share one encrypted browser vault across the two readers. AES-GCM uses a random IV per write and a key derived with PBKDF2-SHA256, 600000 iterations and a random salt. The passphrase is never saved. No reflections are used for suggestions, requests or chat. Closing the journal or five minutes of inactivity locks it and discards unsaved work. Deleting the last entry resets it. Browser storage loss or a forgotten passphrase cannot be recovered. The lock protects saved data, not an unlocked browser or a compromised device. Avoid concurrent editing in different tabs.
+Krishnaverse is a community initiative from **Stark Fiber Engineering**. We want a child, a first-time reader and someone preparing a talk to be able to enter through different doors and meet at the same passage.
 
-## Little Krishna
-Open /krishnaverse#kids/1 through #kids/18. Each original tale and sing-along accompanies one chapter. These are imagined teaching stories, distinct from the linked verses. The three AI-illustrated WebP sheets are embedded in stars.js for the existing static route list. Local voice availability varies. Instrumental sing-alongs and chant cues use Web Audio. No child chat, recordings or submitted answers. Kids mode is a reader view, with links back to the full reader. Run node kids.test.mjs.
+## Five ways in
 
-Use #kids/1/song for the songbook. Each sing-along includes two verses, a refrain and a closing repeat with instrumental accompaniment. Run node edition.test.mjs for additional checks.
+| Journey | Try this first |
+| --- | --- |
+| [01　Bhagavad Gītā](https://starkfiber.my/krishnaverse#gita/en) | Choose a petal of the Lotus. Read the Sanskrit beside Annie Besant’s English, then explore Duty, Remembrance or Surrender. |
+| [02　Ilangkural](https://starkfiber.my/krishnaverse/ilangkural#book/en) | Search the 110 verses of Book One by **IK · Infinite Krishna**. Read the Tamil original before following a connection to the Gītā. |
+| [03　Sacred Time](https://starkfiber.my/krishnaverse#chakra/ages/satya/en) | Turn the Sudarshana Chakra through four ages. Change to the Milky Way and compare the passage of time on a different scale. |
+| [04　Vishvarūpa](https://starkfiber.my/krishnaverse#darshan/request/en) | Hear Arjuna’s question in Chapter 11. Fly into the vision, pause at one of ten readings and return to Krishna beside the chariot. |
+| [05　Little Krishna](https://starkfiber.my/krishnaverse#kids/1/en) | Read a story together. Let a child retell it, then choose a song or chant from the same chapter. |
 
-## Explore
+Open the lotus beside the title to change journeys. Choose **தமிழ்** to follow the reflections in Tamil. The still view keeps the readings available when motion is uncomfortable.
 
-Open #explore, #chapters, #time or #path. The chapter readings and seven sacred time meditations are editorial. The original transcription retains the dash at 8.7. Progress stays on the reading device. Continuous narration depends on locally available voices. The melodies include a synthesized Govinda refrain. Full vocal recordings remain open. Run node explore.test.mjs alongside the other tests.
+## Through Arjuna’s eyes
 
-## Four yugas and daily practice
-Open #ages. The durations follow Bhāgavatam 3.11.18–19 and the devotional associations follow 12.3.52. The suggested Gītā readings and daily practices are editorial. All fourteen prompts use the existing encrypted journal.
+<div align="center">
+<a href="https://starkfiber.my/krishnaverse#beyond/space/en"><img src="vision-phone.jpg" width="38%" alt="Space, a mobile reading on Gītā 11.20 showing the cosmic form"></a>
+　<a href="https://starkfiber.my/krishnaverse#beyond/devotion/ta"><img src="flute-phone.jpg" width="38%" alt="Devotion in Tamil, with Krishna playing his flute beside Gītā 11.54"></a>
+</div>
 
-## Five ways into Krishnaverse
+*Mobile views from development. Space opens out into the cosmos. Devotion brings the eye back to one familiar face.*
 
-Open the lotus mark for the five sections. Change the language at any point. The following routes also work with `ta` in place of `en`.
+[![The Milky Way in the Sacred Time desktop view](galaxy-wide.jpg)](https://starkfiber.my/krishnaverse#chakra/galaxy/0/en)
 
-- [Gītā](https://starkfiber.my/krishnaverse#gita/en) opens the reader. Choose a petal or enter a verse number.
-- [Ilangkural](https://starkfiber.my/krishnaverse/ilangkural#book/en) resumes Book One. Choose a chapter, search for a line, or open a saved verse.
-- [Sacred Time](https://starkfiber.my/krishnaverse#chakra/ages/satya/en) compares the four ages, the Milky Way, cosmic milestones and planetary motion. The scales have separate clocks.
-- [Vishvarūpa](https://starkfiber.my/krishnaverse#darshan/request/en) begins at the chariot. Fly into the vision, steer, brake and enter a reading. Tap the gold sentence to reflect on that moment. The still experience offers the same readings.
-- [Kids](https://starkfiber.my/krishnaverse#kids/1/en) includes stories, songs and guided chanting.
+*Sacred Time uses separate clocks for the traditional cycle and astronomical illustrations. The comparison is about scale. It does not date the sacred narrative.*
 
-Use Node 22 with Three.js 0.180.0. Run all suites with `for f in *test.mjs sacred-time/tests/*test.mjs sprint-7/tests/*test.mjs; do node "$f" || exit 1; done`. Build only the files named in `build.py`. The guide stays on the server. Motion needs consent on supported devices and is optional.
+## A passage you can trace
+
+The [reader data](gita.json) contains 701 numbered entries across 18 chapters in this edition, including 13.1. Each carries a link to a specific source revision. Cite the passage, translator and edition when you teach. Identify the orchard, the ten readings and the cross-book connections as interpretations.
+
+The text follows [Annie Besant’s fourth edition, 1922](https://en.wikisource.org/wiki/Bhagavad-Gita_(Besant_4th)). The adapted transcription credits English Wikisource contributors under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). We normalised spacing, removed notes and English numbering, and grouped passages by Sanskrit number. Ilangkural retains IK’s authorship. Its 109 printed English lines are joined by a labelled adaptation at 8.7. Separate rights apply to the artwork and manuscript.
+
+## Help someone read in their own language
+
+We welcome native readers, teachers, artists, accessibility testers and developers. English and Tamil guide the journeys today. Sanskrit is the source language of the Gītā. Our next invitations are for **Bahasa Melayu · 日本語 · Deutsch**.
+
+[Start with one reading](CONTRIBUTING.md) · [Run the project](DEVELOPMENT.md) · [Explore the roadmap](ROADMAP.md)
+
+This repository is private. Collaborators can open an issue or a pull request. The five public journeys are available without GitHub access.
