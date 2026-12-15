@@ -38,3 +38,9 @@ The site owner supplied the two original PNGs listed in TEN-LENSES.md and reques
 | garden.webp | 267232 | 4dcfedbc510f43a3f9fd4a8ca61883768c64becbb47745975db8c06da5ff1635 |
 | offering.webp | 319540 | 9e809481d9fae07f42405254507cd33f4edd2c6a4f1e527e9f678b8608e47e44 |
 | orchard.webp | 210000 | fd7bb9280f6b7b11b2746951db674e63bbc28435da0198b29bffdf1ca1d49262 |
+
+### Three moments in the flight
+
+The new plain.webp replaces the unused plain background above. This 1536 × 2048 WebP texture packs two AI-generated scenes and two expression studies derived from conversation.webp. The lower panels depict Vasudeva carrying Krishna and an imagined future reading beneath a mango tree. The latter is an editorial continuation of the Action reflection. The present uses the existing sight.webp. No external portrait or voice recording was used. The images and captions remain open to devotional and language review.
+
+- plain.webp (982870 bytes)  `e3bcc106902c6ed0d45d77242d5aeff9b65529b7470157a08d43f576f0005299`
