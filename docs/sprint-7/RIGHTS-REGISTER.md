@@ -50,3 +50,9 @@ The new plain.webp replaces the unused plain background above. This 1536 × 2048
 The 1536 × 3072 version of `plain.webp` keeps the expression and time panels above. Two original AI-generated devotional illustrations share its last row. The left panel reflects on Krishna present within each being (Gītā 10.20). The celestial assembly on the right is inspired by Arjuna recognising gods and Brahmā on the lotus (11.15). The composition and the meeting of many worlds in one light (10.42) are artistic interpretations. No new translation or outside portrait was imported.
 
 - plain.webp (1520274 bytes)  `6095c1c83f488d50c017f55be916c6943353ee72e871dfd6cb9c223988220dae`
+
+### The hand that opens
+
+The 1536 × 4096 edition of `plain.webp` retains the first three rows. Two new original AI-generated illustrations follow the same man from a clenched fist to an offer of drinking water. They accompany reflections on 16.21 and 16.2. The story, the dispersing star at 2.20 and the prayer at 18.66 are interpretations for this journey. The verse links lead to the reader separately.
+
+- plain.webp (1853928 bytes)  `f085ea703cef1e66b69e1b4db51845cccad06dbe81a72692703c826ca4bbe7e3`
