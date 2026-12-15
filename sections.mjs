@@ -46,9 +46,66 @@ export function sectionChooser(active,ta,pause){
    list.append(a)
   })
   panel.append(list)
+  if(active!=='kids'){
+   const talk=el('button',ta?'கீதையைப் பகிர்வோம் · 10 நிமிடங்கள்':'Give a Gītā talk · 10 minutes')
+   talk.className='kvTalk'
+   talk.onclick=()=>showTalk(panel,list,talk,ta)
+   panel.append(talk)
+  }
   panel.onclose=()=>panel.remove()
   panel.onclick=e=>{if(e.target===panel)panel.close()}
   document.body.append(panel)
   panel.showModal()
  }
+}
+
+// Editorial notes keyed by verse. Edition text is loaded separately, never machine translated.
+function showTalk(panel,list,talk,ta){
+ const copy={
+  en:['English','Whose shade?','Who planted a tree whose shade you have enjoyed?','Read the last words. Can letting go of a result become an excuse to stop caring?','The soil is still damp. You put down the pail. Can you accept that the tree grows at its own pace?','What will you return to tomorrow, even if nobody sees you do it?','Copy references','Copied','Reflection','Back'],
+  ta:['தமிழ்','யார் தந்த நிழல்?','நீங்கள் இளைப்பாறிய மரத்தை நட்டவர் யார்?','கடைசி வரியை வாசியுங்கள். பலனை விட்டுவிடுவது, கடமையைச் செய்யாமல் இருக்க ஒரு காரணமாகுமா?','மண் இன்னும் ஈரமாக உள்ளது. வாளியைக் கீழே வைக்கிறீர்கள். மரம் தன் காலத்தில் வளர்வதை ஏற்க முடியுமா?','யாரும் பார்க்காவிட்டாலும் நாளை எந்தப் பணியைத் தொடர்வீர்கள்?','சான்றுகளை நகலெடு','நகலெடுத்தது','சிந்தனை','திரும்புக'],
+  ms:['Bahasa Melayu','Teduh di bawah pohon','Siapakah yang menanam pohon tempat anda berteduh?','Baca baris terakhir. Bolehkah kita menggunakan sikap tidak terikat pada hasil sebagai alasan untuk mengabaikan tanggungjawab?','Tanah masih lembap. Anda meletakkan baldi. Bolehkah anda menerima bahawa pohon itu tumbuh mengikut waktunya sendiri?','Apakah yang akan anda terus lakukan esok walaupun tiada siapa yang melihatnya?','Salin rujukan','Disalin','Renungan','Kembali'],
+  ja:['日本語','木陰の贈り物','あなたが木陰で休んだあの木を植えたのは、誰でしょう。','最後の一節を読みましょう。結果への執着を手放すことを、何もしない口実にしていませんか。','土はまだ湿っています。あなたはバケツを置きます。木には木の育つ速さがあると受け入れられますか。','誰も見ていなくても、明日も続けたいことは何ですか。','出典をコピー','コピーしました','問い','戻る'],
+  de:['Deutsch','Wer schenkt uns Schatten?','Wer hat den Baum gepflanzt, in dessen Schatten du dich ausgeruht hast?','Lies den letzten Satz. Kann das Loslassen des Ergebnisses zum Vorwand werden, sich nicht mehr zu kümmern?','Die Erde ist noch feucht. Du stellst den Eimer ab. Kannst du dem Baum die Zeit lassen, die er zum Wachsen braucht?','Was wirst du morgen weiter tun, auch wenn es niemand sieht?','Quellen kopieren','Kopiert','Zum Nachdenken','Zurück']
+ }
+ const refs=['2.47','2.48','3.19'],box=el('div'),select=el('select'),body=el('div'),back=el('button')
+ list.hidden=talk.hidden=true
+ box.className='kvSpeaker';panel.append(box);box.append(back,select,body)
+ select.ariaLabel=ta?'மொழி':'Talk language'
+ for(const [lang,c] of Object.entries(copy)){
+  const option=el('option',c[0]+(['ms','ja','de'].includes(lang)?' · β':''))
+  option.value=option.lang=lang;select.append(option)
+ }
+ select.value=ta?'ta':'en'
+ back.onclick=()=>{box.remove();list.hidden=talk.hidden=false;talk.focus()}
+ let rows,credit
+ function draw(){
+  const lang=select.value,c=copy[lang]
+  box.lang=lang;back.textContent='← '+c[9]
+  body.replaceChildren(el('h2',c[1]),el('p',c[2]))
+  refs.forEach((ref,i)=>{
+   const row=rows?.[i],a=el('a', ['02–05','05–07','07–10'][i]+' min　·　'+ref+' ↗')
+   a.href='/krishnaverse#gita/'+ref+'/'+(ta?'ta':'en')
+   a.target='_blank';a.rel='noopener';body.append(a)
+   if(row){
+    const d=el('details'),src=el('a','Annie Besant · 1922 ↗')
+    src.href=row.url;src.target='_blank';src.rel='noopener'
+    d.append(el('summary','संस्कृतम् · English'))
+    for(const l of ['sa','en']){const verse=el('p',row[l]);verse.lang=l;d.append(verse)}
+    d.append(src);body.append(d)
+   }
+   body.append(el('p',c[8]+' · '+c[i+3]))
+  })
+  if(rows){
+   const button=el('button',c[6]),citations=rows.map(r=>'Bhagavad Gītā '+r.ref+' — '+r.url).join('\n')+'\n'+credit
+   button.onclick=async()=>{try{await navigator.clipboard.writeText(citations);button.textContent=c[7]}catch{button.replaceWith(el('p',citations))}}
+   const note=el('small',credit);note.lang='en';body.append(button,note)
+  }
+ }
+ select.onchange=draw;draw();select.focus()
+ fetch('/krishnaverse/gita.json').then(r=>r.json()).then(data=>{
+  const selected=refs.map(ref=>data.rows.find(r=>r.ref===ref))
+  if(!box.isConnected||!selected.every(r=>r&&/^https:\/\/en\.wikisource\.org\/w\/index\.php\?oldid=\d+$/.test(r.url)))return
+  rows=selected;credit=data.credit;draw()
+ }).catch(()=>{}) // Passage links remain available independently.
 }

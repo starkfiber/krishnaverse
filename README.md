@@ -34,6 +34,11 @@ Open the lotus beside the title to change journeys. Choose **தமிழ்** t
 
 ## Through Arjuna’s eyes
 
+In [The Gift of Sight](https://starkfiber.my/krishnaverse#darshan/request/en), watch Arjuna bow and Krishna lift his hand. Drag gently to change your view of the bronze figures. Choose **View painting** to see the original artwork, or **Fly** to follow the light from the chariot into the vision.
+
+The [opening scene](sprint-7/field.mjs) uses Three.js geometry and joint animation. The [scene test](sprint-7/tests/tableau.test.mjs) checks both gestures, the geometry budget and repeatable movement when you rewind. The next visual work is on faces, fabric and contact shadows.
+
+
 <div align="center">
 <a href="https://starkfiber.my/krishnaverse#beyond/space/en"><img src="vision-phone.jpg" width="38%" alt="Space, a mobile reading on Gītā 11.20 showing the cosmic form"></a>
 　<a href="https://starkfiber.my/krishnaverse#beyond/devotion/ta"><img src="flute-phone.jpg" width="38%" alt="Devotion in Tamil, with Krishna playing his flute beside Gītā 11.54"></a>
@@ -44,6 +49,12 @@ Open the lotus beside the title to change journeys. Choose **தமிழ்** t
 [![The Milky Way in the Sacred Time desktop view](galaxy-wide.jpg)](https://starkfiber.my/krishnaverse#chakra/galaxy/0/en)
 
 *Sacred Time uses separate clocks for the traditional cycle and astronomical illustrations. The comparison is about scale. It does not date the sacred narrative.*
+
+## Give a ten-minute talk
+
+Open the lotus menu in the [Gītā reader](https://starkfiber.my/krishnaverse#gita/2.47/en) and choose **Give a Gītā talk**. Ask who planted a tree that once gave you shade. Give listeners two minutes to remember, then read 2.47 on action, 2.48 on steadiness and 3.19 on duty. Expand a passage for Sanskrit and English. Copy the edition links for your audience.
+
+The questions are reflections. The verse text stays with its edition when you switch languages. The first **Malay, Japanese and German** questions are available for community review in the talk menu. The main journeys remain in English and Tamil.
 
 ## A passage you can trace
 
@@ -57,4 +68,4 @@ We welcome native readers, teachers, artists, accessibility testers and develope
 
 [Start with one reading](CONTRIBUTING.md) · [Run the project](DEVELOPMENT.md) · [Explore the roadmap](ROADMAP.md)
 
-This repository is private. Collaborators can open an issue or a pull request. The five public journeys are available without GitHub access.
+For a first contribution, try the talk with one listener. Tell us which question you would phrase differently and why. Include the language and verse number in your issue or pull request. The five journeys are available without a GitHub account.
