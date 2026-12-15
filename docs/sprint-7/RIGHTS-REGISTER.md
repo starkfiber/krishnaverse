@@ -44,3 +44,9 @@ The site owner supplied the two original PNGs listed in TEN-LENSES.md and reques
 The new plain.webp replaces the unused plain background above. This 1536 × 2048 WebP texture packs two AI-generated scenes and two expression studies derived from conversation.webp. The lower panels depict Vasudeva carrying Krishna and an imagined future reading beneath a mango tree. The latter is an editorial continuation of the Action reflection. The present uses the existing sight.webp. No external portrait or voice recording was used. The images and captions remain open to devotional and language review.
 
 - plain.webp (982870 bytes)  `e3bcc106902c6ed0d45d77242d5aeff9b65529b7470157a08d43f576f0005299`
+
+### Within the vision
+
+The 1536 × 3072 version of `plain.webp` keeps the expression and time panels above. Two original AI-generated devotional illustrations share its last row. The left panel reflects on Krishna present within each being (Gītā 10.20). The celestial assembly on the right is inspired by Arjuna recognising gods and Brahmā on the lotus (11.15). The composition and the meeting of many worlds in one light (10.42) are artistic interpretations. No new translation or outside portrait was imported.
+
+- plain.webp (1520274 bytes)  `6095c1c83f488d50c017f55be916c6943353ee72e871dfd6cb9c223988220dae`
