@@ -1,4 +1,5 @@
-import {sectionChooser} from '../sections.mjs'
+import {loadTamil,tamilCredit,tamilUnavailable} from '../gita-edition.mjs?v=17'
+import {sectionChooser} from '../sections.mjs?v=17'
 import {studies} from './motifs.mjs'
 import {beats} from './story.mjs'
 import {motion} from '../motion.mjs'
@@ -375,7 +376,7 @@ export function start(){
   try{
    const r=await fetch(new URL('../gita.json',import.meta.url))
    if(!r.ok)throw Error()
-   const data=await r.json(),row=data.rows.find(x=>x.ref===item.ref)
+   const [data,ta]=await Promise.all([r.json(),k?loadTamil():{}]),row=data.rows.find(x=>x.ref===item.ref)
    if(v!==version||!dialog.open)return
    if(!row||row.url!=='https://en.wikisource.org/w/index.php?oldid='+row.rev||!/^\d+$/.test(row.rev))throw Error()
    const ed=$('edition')
@@ -384,6 +385,11 @@ export function start(){
     if(lang)el.lang=lang
     if(type==='a'){el.href=row.url;el.target='_blank';el.rel='noopener noreferrer'}
     ed.append(el)
+    if(lang==='sa'&&k){
+     const tamil=document.createElement('p')
+     tamil.lang='ta';tamil.textContent=ta[row.ref]||tamilUnavailable
+     ed.append(tamil,tamilCredit(row.ref))
+    }
    }
   }catch{if(v===version&&$('edition'))$('edition').textContent=tr('Open the reader to see the verse.','செய்யுளைக் காண கீதையைத் திறக்கவும்.')}
  }

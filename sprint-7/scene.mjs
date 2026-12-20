@@ -2,7 +2,7 @@ import * as T from '../three.module.min.js'
 import {clamp,phase} from './sequence.mjs'
 
 
-import {countryside} from './field.mjs'
+import {countryside} from './field.mjs?v=17'
 const art=['dawn','sight','return','conversation'].map(x=>new URL('./art/'+x+'.webp?v=9',import.meta.url).href)
 const cloudVertex=`
 uniform float t,ratio;

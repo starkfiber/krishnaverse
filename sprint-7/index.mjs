@@ -1,4 +1,5 @@
-import {sectionChooser} from '../sections.mjs'
+import {loadTamil,tamilCredit,tamilUnavailable} from '../gita-edition.mjs?v=17'
+import {sectionChooser} from '../sections.mjs?v=17'
 import {motion} from '../motion.mjs'
 import {createClock,qualityTier} from './playback.mjs'
 import {beats,source,duration,reflection,speakerFor} from './story.mjs'
@@ -240,7 +241,7 @@ export async function openStory(){
   if(quiet||!alive||stage)return
   const token=++loading
   try{
-   const module=await import('./scene.mjs')
+   const module=await import('./scene.mjs?v=17')
    if(token!==loading)return
    const next=await module.create($('set'),noGL)
    if(token!==loading){next.dispose();return}
@@ -276,18 +277,20 @@ export async function openStory(){
  async function read(record){
   const box=sheet(tr('Bhagavad Gītā ','பகவத் கீதை ')+span(record.refs))
   const version=dialogVersion
-  box.append(make('p',tr('The scenes and their captions are a retelling. The verses below are in Sanskrit and English.','காட்சிகளும் அவற்றின் வரிகளும் ஒரு மறுகதை. கீழே சமஸ்கிருத மூலமும் ஆங்கில மொழிபெயர்ப்பும் உள்ளன.')))
+  box.append(make('p',tr('The scenes and their captions are a retelling. The verses below are in Sanskrit and English.','காட்சிகளும் அவற்றின் வரிகளும் ஒரு மறுகதை. கீழே சமஸ்கிருத மூலமும் தமிழ், ஆங்கில மொழிபெயர்ப்புகளும் உள்ளன.')))
   try{
    const r=await fetch(new URL('../gita.json',import.meta.url),{signal:owner.signal})
    if(!r.ok)throw Error()
-   const data=await r.json()
+   const [data,ta]=await Promise.all([r.json(),k?loadTamil():{}])
    if(!alive||version!==dialogVersion)return
    for(const ref of record.refs){
     const row=data.rows.find(x=>x.ref===ref)
     if(!row?.sa||!row.en||row.url!==source.url)throw Error()
     const part=make('section',''),link=make('a',tr('Open in reader','கீதையில் வாசிக்க')+' ↗')
     link.href='/krishnaverse#gita/'+ref+'/'+(k?'ta':'en')
-    part.append(make('h3',ref+' · '+speakerFor(ref)[k]),make('p',row.sa,'sa'),make('p',row.en,'en'),link)
+    part.append(make('h3',ref+' · '+speakerFor(ref)[k]),make('p',row.sa,'sa'))
+    if(k)part.append(make('p',ta[ref]||tamilUnavailable,'ta'),tamilCredit(ref))
+    part.append(make('p',row.en,'en'),link)
     box.append(part)
    }
    const credit=make('p',data.credit,'en')
@@ -349,7 +352,7 @@ export async function openStory(){
   cover.decode().then(()=>{loaded=true},()=>{})
   const style=document.createElement('link')
   style.rel='preload';style.as='style'
-  style.href=new URL('./pilgrimage.css?v=11',import.meta.url).href
+  style.href=new URL('./pilgrimage.css?v=17',import.meta.url).href
   document.head.append(style)
   for(const file of ['garden','hearth','orchard','offering']){
    const asset=new Image();asset.src=new URL('./art/'+file+'.webp',import.meta.url).href
@@ -359,7 +362,7 @@ export async function openStory(){
   const start=performance.now()
   const original=location.hash
   import('./flight.mjs').catch(()=>{})
-  import('./pilgrimage.mjs').catch(()=>{})
+  import('./pilgrimage.mjs?v=17').catch(()=>{})
   function cancel(e){
    if(e&&e.key!=='Escape')return
    departing=false;cover.remove();main.inert=false;main.style.opacity=''

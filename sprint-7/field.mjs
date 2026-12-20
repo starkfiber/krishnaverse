@@ -11,12 +11,14 @@ export function shot(t,aspect,x=0,y=0,zoom=1,depart=0){
  // Keep three texels between the two reverse angles. Keep the eyes in
  // the top third, clear of captions even when the mobile bar is present.
  const gate=close?3.05:1.5
- const focusX=id===1?.57:id===2?.50:.539
+ const narrow=1-ease((aspect-.48)/.46)
+ const focusX=id===1?.57-.010*narrow:id===2?.50-.016*narrow:.539
  const focusY=id===1?.75:id===2?.64:.72
  const scale=(1+.045*progress+.025*Number(close))*(1+depart*.65)*zoom
  const w=Math.min(1,aspect/gate)/scale,h=Math.min(1,gate/aspect)/scale
  const direction=id===1?-1:1
- const cx=clamp(focusX+(wide&&close?-.073:0)+x*.105+direction*(progress-.5)*.024,w/2,1-w/2)
+ const cx=clamp(focusX+(close?-.073*ease((aspect-.97)/.42):0)+x*.105+
+  direction*(progress-.5)*.024*(1-.68*narrow),w/2,1-w/2)
  const cy=clamp(focusY-h*(wide?.155:.085)+y*.12,h/2,1-h/2)
  const range=close?.492:1
  return {id,w,h:h*range,cx,cy:(id===1?.504:id===2?.004:0)+cy*range,
@@ -33,7 +35,14 @@ export function performanceAt(t){
  const brow=gesture(6.05,.44,.69,.57)+gesture(11.29,.49,.48,.61)
  const cut=t<7?4.75:t<12?9:14.8
  const weight=ease((t-cut+.68)/1.36)
- return {lids,mouth,brow,cut,blend:t<cut?weight:1-weight}
+ // A blink lasts much less than a bow. The eyes lead a change of
+ // attention and hold it for a moment before the head follows.
+ const bow=gesture(6.04,.76,.27,.83)+.85*gesture(11.24,.68,.37,.96)
+ const glance=gesture(5.38,.096,.48,.17)-.53*gesture(7.54,.105,.32,.11)
+   -gesture(9.68,.09,.26,.14)+.86*gesture(10.84,.14,.56,.25)-.62*gesture(13.14,.09,.77,.19)
+ const breath=gesture(5.01,.95,.04,1.36)+.8*gesture(9.31,1.71,.08,1.84)
+ const smile=gesture(12.16,.81,.61,.87)
+ return {lids,mouth,brow,bow,glance,breath,smile,cut,blend:t<cut?weight:1-weight}
 }
 const vertexShader=`
  varying vec2 v;
@@ -45,6 +54,7 @@ const portraitGLSL=`
  uniform vec4 other;
  uniform float blend;
  uniform vec3 expression;
+ uniform vec2 gaze;
  float region(vec2 p,vec2 centre,vec2 radius,float slope){
   vec2 q=p-centre;q.y-=slope*q.x;
   return 1.-smoothstep(.57,1.,length(q/radius));
@@ -52,15 +62,39 @@ const portraitGLSL=`
  vec3 respond(vec2 uv,vec3 base){
   vec2 p=vec2(uv.x,1.-uv.y)*vec2(1536.,1024.);
   bool ask=p.y<512.;
-  vec2 left=ask?vec2(819.,121.):vec2(705.,666.);
-  vec2 right=ask?vec2(931.,148.):vec2(821.,724.);
+  vec2 left=ask?vec2(819.,119.):vec2(705.,665.);
+  vec2 right=ask?vec2(931.,145.):vec2(821.,722.);
   float slope=ask?.24:.47;
-  float eyes=max(region(p,left,vec2(59.,41.),slope),region(p,right,vec2(62.,41.),slope));
+  bool first=p.x<(left.x+right.x)*.5;
+  vec2 q=p-(first?left:right);
+  float eyes=region(q,vec2(0.),vec2(54.,38.),slope);
   float brows=region(p,(left+right)*.5-vec2(0.,36.),vec2(150.,56.),slope);
   float lips=region(p,ask?vec2(831.,245.):vec2(702.,829.),vec2(91.,58.),slope);
   vec3 reaction=texture2D(gesture,vec2(uv.x,(3.+uv.y)/4.)).rgb;
-  float a=max(eyes*expression.x,max(brows*(1.-eyes)*expression.y,lips*expression.z));
-  return mix(base,reaction,a);
+  vec3 skin=mix(base,reaction,max(brows*(1.-eyes)*expression.y,lips*expression.z));
+  if(eyes<.001)return skin;
+  // Each upper lid follows the curvature of its own eye. The closed lid
+  // supplies the lashes and crease, occluding the cornea as the rim falls.
+  float x=q.x/(ask?(first?24.:32.):(first?36.:25.));
+  float closed=ask?(first?11.-.07*q.x:14.+.32*q.x-4.*x*x)
+                  :(first?14.+.31*q.x-5.*x*x:16.+.65*q.x-2.*x*x);
+  float openY=ask?(first?-11.+.08*q.x:-9.+.24*q.x):(-11.+.42*q.x);
+  float travel=max(0.,(closed-openY)*(1.-.76*min(1.,x*x)));
+  float blink=expression.x;
+  float rim=closed-(1.-blink)*travel;
+  float aperture=1.-smoothstep(rim+1.,rim+4.,q.y);
+  vec2 iris=q-gaze;
+  float ocular=1.-smoothstep(11.,19.,length(iris));
+  ocular*=1.-smoothstep(5.,11.,abs(q.y-slope*q.x));
+  vec3 eye=texture2D(frame,uv-gaze*ocular/vec2(1536.,-1024.)).rgb;
+  vec2 glint=iris-vec2(-3.,-3.);
+  eye+=vec3(.48,.36,.2)*exp(-dot(glint,glint)*.7);
+  skin=mix(skin,eye,eyes);
+  if(blink<=.001)return skin;
+  float offset=(closed-rim)*(1.-smoothstep(0.,26.,rim-q.y));
+  vec3 lid=texture2D(gesture,vec2(uv.x,(3.+uv.y)/4.-offset/4096.)).rgb;
+  float edge=max(aperture,smoothstep(.77,1.,blink));
+  return mix(skin,lid,eyes*edge*smoothstep(.0,.22,blink));
  }
 `
 const fragmentShader=portraitGLSL+`
@@ -70,7 +104,7 @@ const fragmentShader=portraitGLSL+`
  void main(){
   vec2 uv=(v-.5)*crop.zw+crop.xy;
   vec3 c=texture2D(frame,uv).rgb;
-  if(dot(expression,expression)>0.)c=respond(uv,c);
+  if(dot(expression,expression)+dot(gaze,gaze)>0.)c=respond(uv,c);
   if(blend>0.){
    vec2 neighbour=(v-.5)*other.zw+other.xy;
    c=mix(c,texture2D(adjacent,neighbour).rgb,blend);
@@ -92,7 +126,7 @@ const fragmentShader=portraitGLSL+`
 export function countryside(T,scene,dawn,portraits,alternate){
  const response=alternate||portraits
  const u={frame:{value:dawn},crop:{value:new T.Vector4()},sun:{value:new T.Vector2()},
-  gesture:{value:response},expression:{value:new T.Vector3()},
+  gesture:{value:response},expression:{value:new T.Vector3()},gaze:{value:new T.Vector2()},
   adjacent:{value:dawn},other:{value:new T.Vector4()},blend:{value:0},
   time:{value:0},aspect:{value:1},strength:{value:0}}
  const screen=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
@@ -102,18 +136,22 @@ export function countryside(T,scene,dawn,portraits,alternate){
  screen.frustumCulled=false;screen.renderOrder=-9;scene.add(screen)
  const shawl=silk(T,scene,u,portraits)
  const animate=actors(T,scene,u,dawn,portraits)
+ const pendants=earrings(T,scene,u,portraits)
  const breathe=seatedFigures(T,scene,u,dawn)
  function frame(t,cam,x,y,zoom,depart=0){
   screen.visible=t<27&&depart<1
   const f=shot(t,cam.aspect,x,y,zoom,depart)
-  const {lids,brow,mouth,cut,blend}=performanceAt(t)
+  const cue=performanceAt(t)
+  const {lids,brow,mouth,cut,blend,glance,bow}=cue
   const other=blend?shot(cut+(t<cut?.0001:-.0001),cam.aspect,x,y,zoom,depart):f
   u.other.value.set(other.cx,other.cy,other.w,other.h)
   u.adjacent.value=other.id?portraits:dawn
   u.blend.value=blend
   u.expression.value.set(lids,brow,mouth).multiplyScalar(alternate&&f.id?1:0)
-  shawl(t,f.id,depart)
-  animate(t,f.id,x,y,depart,blend)
+  u.gaze.value.set(1.65*glance,-.65*glance+1.8*bow).multiplyScalar(f.id?1:0)
+  shawl(t,f.id,depart,cue)
+  animate(t,f.id,x,y,depart,blend,cue)
+  pendants(t,f.id,x,depart,blend,cue)
   breathe(t,f.id,x,depart,blend)
   function source(s){
    const [sx,sy]=s.id===0?[.557,.587]:s.id===1?[.375,.789]:[.68,.25]
@@ -151,6 +189,7 @@ function silk(T,scene,screen,portraits){
  }
  const delta=new T.Vector3(),force=new T.Vector3()
  function step(t){
+  const breath=performanceAt(t).breath
   for(let i=stride;i<p.length;i++){
    const a=p[i],b=prior[i],o=rest[i]
    const wind=Math.sin(t*4.1-o.x*.041+o.y*.022)+.48*Math.sin(t*7.7+o.x*.084)
@@ -158,7 +197,7 @@ function silk(T,scene,screen,portraits){
    b.copy(a)
    force.subVectors(o,a).multiplyScalar(.014)
    force.y-=.084
-   force.z+=.063*wind+.05
+   force.z+=.063*wind+.05+.132*breath
    force.x+=.025*wind
    a.add(delta).add(force)
    a.z=Math.max(o.z-1.5,a.z)
@@ -208,15 +247,15 @@ function silk(T,scene,screen,portraits){
  mesh.name='Embroidered silk';mesh.renderOrder=-8;mesh.frustumCulled=false
  scene.add(mesh)
  let tick=-1,actor=0
- return (t,id,depart)=>{
+ return (t,id,depart,cue)=>{
   const start=id===1?4.75:9,end=id===1?9:14.8
   const alpha=ease((Math.min(t-start,end-t)-.43)/.55)*(1-depart)
   mesh.visible=!!id&&alpha>.001
   if(!mesh.visible){actor=0;return}
-  const target=Math.floor(t*60)
+  const target=Math.floor(t*60),fraction=t*60-target
   if(actor!==id||tick>target||target-tick>10){
    for(let i=0;i<p.length;i++){p[i].copy(rest[i]);prior[i].copy(rest[i])}
-   tick=target-10;actor=id
+   tick=target-18;actor=id
   }
   while(tick<target)step(++tick/60)
   uniforms.amount.value=alpha
@@ -225,8 +264,9 @@ function silk(T,scene,screen,portraits){
    const x=id===1?465+218*a-31*b:34+176*a+38*b
    const y=id===1?392-85*a+119*b+92*a*b:901-68*a+112*b+49*a*b
    weave.setXY(i,x/1536,1-y/1024)
-   delta.subVectors(p[i],rest[i])
-   points.setXYZ(i,x+1.6*delta.x+.41*delta.z,y-1.6*delta.y-.22*delta.z,2*p[i].z)
+   delta.lerpVectors(prior[i],p[i],fraction).sub(rest[i])
+   const rise=cue.breath*b*(1.-b)
+   points.setXYZ(i,x+1.6*delta.x+.41*delta.z,y-1.6*delta.y-.22*delta.z-7*rise,2*(rest[i].z+delta.z))
   }
   weave.needsUpdate=points.needsUpdate=true
   grid.computeVertexNormals()
@@ -253,7 +293,7 @@ export function headForm(T,who,wide=false){
  const eyes=asks?[[819,121],[931,148]]:[[705,666],[821,724]]
  const [cx,cy]=asks?[922,157]:[675,689]
  const slope=asks?.24:.47
- const geo=new T.BufferGeometry(),pos=[],skin=[],faces=[],projected=[],weights=[]
+ const geo=new T.BufferGeometry(),pos=[],skin=[],faces=[],projected=[],weights=[],local=[]
  const loops=wide?50:112,around=wide?72:162
  for(let j=0;j<=loops;j++){
   const f=j/loops*(sections.length-1),i=Math.min(sections.length-2,Math.floor(f))
@@ -272,8 +312,13 @@ export function headForm(T,who,wide=false){
    const bridge=mask(noseX+(asks?23:17),noseY-42,22,54,asks?-1.26:-1.08)
    const front=ease(Math.cos(theta)*3)
    const cheek=sockets(51,57,38)
+   const orbit=sockets(-5,28,15)
+   const corner=mask(lipX-45,lipY-1,23,22)+mask(lipX+45,lipY+1,23,22)
+   const upperLip=mask(lipX,lipY-6,36,9)
+   const lowerLip=mask(lipX,lipY+9,36,10)
    const relief=34*bridge+45*mask(noseX,noseY,30,21)+13*cheek
-     +10*brow-18*sockets(0,43,27)+8*lid+11*mouth+13*mask(lipX,lipY+64,51,38)
+     +10*brow-18*sockets(0,43,27)+11*orbit+11*mouth+4*upperLip+5*lowerLip
+     +13*mask(lipX,lipY+64,51,38)
    const z=depth*Math.cos(theta)+offset+front*relief
    const size=wide?(asks?.363:.34):1
    const X=wide?(asks?1032:674)+(x-cx)*size:x
@@ -283,6 +328,7 @@ export function headForm(T,who,wide=false){
    projected.push(X/1536,1-Y/1024)
    skin.push(front*ease((Math.cos(theta)-.1)/.52)*ease(j/loops*6)*ease((1-j/loops)*8))
    weights.push(lid,brow,mouth,ease((y-lipY+8)/72))
+   if(!wide)local.push(orbit,corner,cheek,lowerLip-upperLip)
    if(h&&j){
     const b=j*(around+1)+h,a=b-around-1
     faces.push(a-1,b-1,a,b-1,b,a)
@@ -292,6 +338,11 @@ export function headForm(T,who,wide=false){
  geo.setIndex(faces)
  for(const [name,array,n] of [['position',pos,3],['uv',projected,2],['edge',skin,1],['muscle',weights,4]])
   geo.setAttribute(name,new T.Float32BufferAttribute(array,n))
+ if(!wide){
+  // Signed displacement weights fit into one normalized byte per channel.
+  geo.setAttribute('localPose',new T.Int8BufferAttribute(
+   Int8Array.from(local,w=>Math.round(clamp(w,-1,1)*127)),4,true))
+ }
  geo.computeVertexNormals()
  return geo
 }
@@ -301,26 +352,45 @@ function actors(T,scene,screen,dawn,portraits){
  for(const wide of [true,false])for(const who of [1,2]){
   const uniforms={
    ...screen,frame:{value:wide?dawn:portraits},amount:{value:0},motion:{value:new T.Vector3()},
-   size:{value:wide?.34:1},side:{value:who===1?-1:1}
+   size:{value:wide?(who===1?.363:.34):1},side:{value:who===1?-1:1},
+   performance:{value:new T.Vector3()}
   }
   const mat=new T.ShaderMaterial({
    uniforms,transparent:true,depthWrite:false,depthTest:false,
+   defines:wide?{}:{PORTRAIT:1},
    vertexShader:`
     attribute vec4 muscle;
+    #ifdef PORTRAIT
+     attribute vec4 localPose;
+    #endif
     attribute float edge;
     varying vec2 v;
     varying float cover;
     varying vec3 N;
     uniform vec4 crop;
-    uniform vec3 expression,motion;
+    uniform vec3 expression,motion,performance;
     uniform float size,side;
     mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
     void main(){
      vec3 p=position;
      vec3 n=normal;
-     float jaw=expression.z*muscle.w;
-     p.y+=size*(1.8*expression.y*muscle.y-2.8*jaw-1.1*muscle.x*expression.x);
-     p.z+=size*(1.9*muscle.z*expression.z-1.6*jaw);
+     #ifdef PORTRAIT
+      float closure=expression.x;
+      float inhale=performance.x;
+      float smile=performance.y;
+      float jaw=(inhale*(1.-expression.z)-.36*expression.z)*muscle.w;
+      // Lower the mandible. Draw the cheeks, mouth corners and
+      // lower lids up together as Krishna's face softens into a smile.
+      p.y+=3.8*expression.y*muscle.y-3.6*jaw-1.25*localPose.w*inhale;
+      p.z+=1.9*muscle.z*expression.z-2.7*jaw;
+      p.y+=smile*(3.4*localPose.y+2.1*localPose.z);
+      p.z+=smile*(1.6*localPose.z-.7*localPose.y);
+      // Eyelids roll over the orbit. The corneal apex catches the sun as
+      // it becomes visible again, independently of the bow.
+      p.y-=2.6*localPose.x*closure;
+      p.z+=localPose.x*(3.4*sin(3.141593*closure)+1.1*closure);
+      p.x+=performance.z*muscle.x*.36;
+     #endif
      mat2 nod=turn(motion.x),look=turn(motion.y);
      p.yz=nod*p.yz;n.yz=nod*n.yz;
      p.xz=look*p.xz;n.xz=look*n.xz;
@@ -344,15 +414,18 @@ function actors(T,scene,screen,dawn,portraits){
     void main(){
      if(cover<.001)discard;
      vec3 c=texture2D(frame,v).rgb;
-     if(size>.9&&dot(expression,expression)>0.)c=respond(v,c);
+     #ifdef PORTRAIT
+      c=respond(v,c);
+     #endif
      vec3 n=normalize(N);
      vec3 light=normalize(vec3(.79*side,.42+.15*sin(time*.8),.34));
      vec3 halfDir=normalize(light+vec3(0.,0.,1.));
      float direct=max(0.,dot(light,n));
      float rim=pow(1.-clamp(n.z,0.,1.),3.);
      float spec=pow(max(0.,dot(halfDir,n)),38.);
-     c*=.933+.146*direct;
-     c+=vec3(1.,.68,.36)*(.045*spec+.064*rim*direct);
+     float wrap=clamp((dot(n,light)+.33)/1.33,0.,1.);
+     c*=vec3(.927,.913,.908)+vec3(.16,.155,.14)*wrap;
+     c+=vec3(1.,.68,.36)*(.033*spec+.067*rim*direct);
      vec2 screen=(v-crop.xy)/crop.zw+.5;
      vec2 d=(screen-sun)*vec2(aspect,1.);
      c+=vec3(1.,.57,.21)*strength*(exp(-length(d)*6.)+.17*exp(-abs(d.y)*95.-abs(d.x)*3.));
@@ -366,16 +439,124 @@ function actors(T,scene,screen,dawn,portraits){
   mesh.name=(who===1?'Arjuna':'Krishna')+(wide?' · chariot':' · portrait')
   scene.add(mesh);rigs.push({who,wide,mesh,uniforms})
  }
- return (t,id,x,y,depart,blend)=>{
+ return (t,id,x,y,depart,blend,cue)=>{
   for(const {who,wide,mesh,uniforms:u} of rigs){
    const alpha=(1-ease(blend*2))*(1-ease(depart*1.55))
    mesh.visible=(wide?id===0:id===who)&&t<27&&alpha>.001
    if(!mesh.visible)continue
    const k=who===1?-1:1
-   const nod=wide?ease((t-1.2)/2.7):u.expression.value.x
-   const breath=Math.sin(t*1.6+who*2)
+   const nod=wide?ease((t-1.2)/2.7):cue.bow
+   const breath=wide?Math.sin(t*1.6+who*2):cue.breath
    u.amount.value=alpha
-   u.motion.value.set(nod*.051+.018*breath-.08*y,k*(.027*Math.sin(t*.94)+.032*nod)-.135*x,2.5*breath)
+   u.performance.value.set(breath,cue.smile,cue.glance)
+   u.motion.value.set(nod*.064-.024*breath-.08*y,k*(.027*Math.sin(t*.94)+.032*nod)-.097*x,2.5*breath-2.7*nod)
+  }
+ }
+}
+
+// A pair of suspended ornaments in the portrait camera. Join the gold
+// links, settings and pearls into one indexed mesh per shot. The first
+// ring is fixed to the lobe, with a second hinge at the lowest fitting.
+function earrings(T,scene,screen,portraits){
+ const pieces=[]
+ for(const who of [1,2]){
+  const positions=[],normal=[],gold=[],index=[]
+  const ask=who===1
+  const [px,py,pivot]=ask?[1051,302,327]:[485,693,767]
+  function add(geometry,x,y,z,metal=1){
+   const start=positions.length/3
+   const {position:p,normal:n}=geometry.attributes
+   for(let i=0;i<p.count;i++){
+    positions.push(x+p.getX(i),-y+p.getY(i),z+p.getZ(i))
+    normal.push(n.getX(i),n.getY(i),n.getZ(i))
+    gold.push(metal)
+   }
+   for(const ix of geometry.index.array)index.push(start+ix)
+  }
+  const bead=new T.SphereGeometry(1.3,8,6)
+  const link=new T.TorusGeometry(2.1,.72,6,12)
+  const pearl=new T.SphereGeometry(6.15,18,12)
+  const setting=new T.TorusGeometry(ask?8.3:8.7,1.18,8,24)
+  const ring=(x,y)=>{
+   add(setting,x,y,1)
+   for(let i=0;i<16;i++){
+    const a=Math.PI*i/8
+    add(bead,x+10*Math.cos(a),y+10*Math.sin(a),1.5)
+   }
+  }
+  if(ask){
+   ring(1051,302);ring(1049,326)
+   add(link,1047,339,0);add(link,1046,344,0)
+   add(pearl,1045.5,356,1,0)
+  }else{
+   ring(485,695);ring(479,732);ring(476,763)
+   for(const [x,y] of [[483,711],[482,717],[478,745],[477,750],[475,786],[475,792]])add(link,x,y,0)
+   add(pearl,475,805,1,0)
+  }
+  for(const g of [bead,link,pearl,setting])g.dispose()
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  geometry.setAttribute('normal',new T.Float32BufferAttribute(normal,3))
+  geometry.setAttribute('metal',new T.Uint8BufferAttribute(gold,1))
+  geometry.setIndex(index)
+  const uniforms={crop:screen.crop,cloth:{value:portraits},time:screen.time,
+   motion:{value:new T.Vector2()},anchor:{value:new T.Vector3(px,-py,-pivot)},amount:{value:0}}
+  const mesh=new T.Mesh(geometry,new T.ShaderMaterial({
+   uniforms,transparent:true,depthTest:false,depthWrite:false,
+   vertexShader:`
+    uniform vec4 crop;
+    uniform vec3 anchor;
+    uniform vec2 motion;
+    attribute float metal;
+    varying vec3 N;
+    varying vec2 st;
+    varying float gilt;
+    mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+    void main(){
+     mat2 hinge=turn(motion.x),twist=turn(motion.y);
+     vec3 p=position,n=normal;
+     float hingeY=min(0.,p.y-anchor.z);
+     p.x+=.48*hingeY*motion.x;
+     p.xz=twist*(p.xz-vec2(anchor.x,0.))+vec2(anchor.x,0.);
+     p.xy=hinge*(p.xy-anchor.xy)+anchor.xy;
+     n.xy=hinge*n.xy;n.xz=twist*n.xz;
+     N=n;gilt=metal;
+     st=vec2(0.,1.)+position.xy/vec2(1536.,1024.);
+     vec2 pos=vec2(0.,1.)+p.xy/vec2(1536.,1024.);
+     float w=1.-p.z/1300.;
+     gl_Position=vec4(2.*(pos-crop.xy)/crop.zw*w,-.23*w,w);
+    }`,
+   fragmentShader:`
+    varying vec3 N;
+    varying vec2 st;
+    varying float gilt;
+    uniform sampler2D cloth;
+    uniform float amount,time;
+    void main(){
+     vec3 n=normalize(N);
+     vec3 l=normalize(vec3(-.58+.33*sin(time*1.7),.65,.72));
+     float glint=pow(max(dot(n,l),0.),mix(24.,64.,gilt));
+     vec3 tint=mix(vec3(.93,.89,.80),vec3(1.,.58,.19),gilt);
+     vec3 c=texture2D(cloth,st).rgb;
+     c=c*(.92+.17*max(0.,dot(n,l)))+tint*(.027+glint*.74);
+     gl_FragColor=vec4(c,amount*smoothstep(.0,.48,n.z));
+     #include <colorspace_fragment>
+    }`
+  }))
+  mesh.name=(ask?'Arjuna':'Krishna')+' · pearl'
+  mesh.frustumCulled=false;mesh.renderOrder=-6;mesh.visible=false
+  scene.add(mesh);pieces.push(mesh)
+ }
+ return (t,id,x,depart,blend,cue)=>{
+  const amount=.7*(1-ease(blend*2))*(1-ease(depart*1.55))
+  for(const [i,mesh] of pieces.entries()){
+   mesh.visible=id===i+1&&amount>.001
+   if(!mesh.visible)continue
+   const u=mesh.material.uniforms
+   const lag=performanceAt(t-.135).bow-cue.bow
+   u.motion.value.set((.009*Math.sin(t*4.8)-.069*lag+.005*x)*(id===1?1.7:1),
+    .154*Math.sin(t*3.1)+.12*cue.bow-.08*x)
+   u.amount.value=amount
   }
  }
 }
