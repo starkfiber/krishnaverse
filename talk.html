@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prepare a Gītā talk · Krishnaverse</title>
 <link rel="icon" href="./lotus.svg">
-<link rel="stylesheet" href="./talk.css">
-<script type="module" src="./talk.mjs"></script>
+<link rel="stylesheet" href="./talk.css?v=16">
+<script type="module" src="./talk.mjs?v=16"></script>
 </head>
 <body>
 <header><a href="./#gita/en" id="home">← Krishnaverse</a><button id="language" type="button">தமிழ்</button></header>
@@ -15,12 +15,12 @@
   <div id="editor">
     <p id="guide">Start with three passages on action and its rewards. Enter a chapter and verse to add another passage. Your notes and order are saved in this browser when local storage is available.</p>
     <form id="add-form" novalidate><label for="reference">Verse reference</label><div class="controls"><input id="reference" required maxlength="8" placeholder="e.g. 6.26" autocomplete="off"><button id="add">Add passage</button></div></form>
-    <div class="controls toolbar"><button type="button" id="present">Present</button><button type="button" id="print">Print</button><button type="button" id="save">Download offline copy</button></div>
+    <div class="controls" id="themes"></div><div class="controls toolbar"><button type="button" id="present">Present</button><button type="button" id="print">Print</button><button type="button" id="save">Download offline copy</button></div>
     <nav id="outline" class="controls"></nav><p id="status" role="status" aria-live="polite"></p>
   </div>
   <section id="slides" aria-label="Selected passages"></section>
   <p lang="en" id="credit"></p>
-  <nav id="transport" class="controls" hidden aria-label="Presentation controls"><button id="previous">Previous</button><span id="position" aria-live="polite"></span><button id="next">Next</button><button id="exit">Exit presentation</button></nav>
-</main>
+  <nav id="transport" class="controls" hidden aria-label="Presentation controls"><output id="clock" aria-live="off"></output><button id="audience">QR</button><button id="previous">Previous</button><span id="position" aria-live="polite"></span><button id="next">Next</button><button id="exit">Exit presentation</button></nav>
+</main><dialog id="share"><h2></h2><canvas width="246" height="246"></canvas><a></a><form method="dialog"><button>OK</button></form></dialog>
 </body>
 </html>

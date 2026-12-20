@@ -87,3 +87,12 @@ h2:lang(ta){font-size:1.25em}
  .intro>div{max-width:none;text-shadow:none}
  small{color:black}
 }
+#themes{margin:1rem 0;gap:.4rem}
+#themes small{width:100%}
+#themes button{font-size:.9rem;border-radius:2rem;background:transparent}
+#share{color:var(--text);background:var(--panel);border:1px solid var(--rule);border-radius:1rem;text-align:center;max-width:92vw}
+#share::backdrop{background:#060b18d9}
+#share canvas{display:block;margin:auto;max-width:100%;height:auto}
+#share a{display:block;margin:1rem;overflow-wrap:anywhere}
+#clock{font-variant-numeric:tabular-nums;color:var(--accent)}
+@media(max-width:600px){#clock{flex-basis:100%;text-align:center}#transport button{padding:.45rem}}

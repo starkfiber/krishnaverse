@@ -151,7 +151,7 @@ for(const language of [false,true]){
   assert.equal($('#bookPosition').textContent,(i+1)+' / 110')
   assert.equal(ctx.stage.children.findIndex(b=>b['aria-current']==='location'),Math.floor(i/10))
   const [ta,en]=printed[r.ref]
-  const [figure,byline,note,actions]=$('#story').children
+  const [figure,byline,illustration,note,actions]=$('#story').children
   assert.ok(byline.textContent.includes('IK · Infinite Krishna'))
   const [panel,caption,adaptation]=figure.children
   assert.equal(panel.alt,ta)

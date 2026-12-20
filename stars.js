@@ -645,7 +645,7 @@ function journal(ref=rows[pos].ref,prompt=''){
  }
 }
 
-let walk=null,tamil=pref(languageKey)==='ta';
+let walk=null,tamil=pref(languageKey)!=='en';
 function pathsInit(){
  document.body.classList.toggle('rose',ik);
  $('#journal').onclick=()=>journal();$('#today').onclick=dailyWisdom;languageUI();
@@ -1118,6 +1118,94 @@ function refreshBookNavigation(){
 }
 function painting(id){
  const label={
+  'ik-1.2':["a richly dressed king with a dim lamp at his heart","அரசனின் நெஞ்சருகே ஒரு சிறு விளக்கு","mini"],
+  'ik-1.3':["Krishna reflected in a mirror lake at midnight","நிலவொளியில் கண்ணனின் நீர்ப்பிம்பம்","mini"],
+  'ik-1.4':["a meditator with a tiny flame awakening in chest","தியானத்தில் விழிக்கும் அகச்சுடர்","mini"],
+  'ik-1.5':["a radiant golden heart lamp veiled by dark leaves","இலைகளுக்குள் ஒளிரும் தீபம்","mini"],
+  'ik-1.7':["closed eyes of a woman sensing a glowing ember","விழி மூடி உணரும் வெம்மை","mini"],
+  'ik-1.8':["hands releasing flower petals into still water","நீரில் விடும் மலர்கள்","mini"],
+  'ik-1.9':["a seeker on a ridge before vast blue Krishna in stars","விண்மீன்களுக்கு இடையே கண்ணன்","mini"],
+  'ik-1.10':["golden flame merging with white cosmic radiance","பேரொளியில் கலக்கும் சுடர்","mini"],
+  'ik-2.2':["a bather in luminous river as shadow disappears","ஒளி நிறைந்த ஆற்றில் நீராடல்","mini"],
+  'ik-2.3':["bonfire reflected in broken waves","அலைகளில் தீயின் பிம்பம்","mini"],
+  'ik-2.4':["seated seeker still as whirl of birds passes","பறவைகளின் சுழலில் அமைதி","mini"],
+  'ik-2.5':["a single serene eye in a sky above mountains","மலைகளுக்கு மேலே ஒரு விழி","mini"],
+  'ik-2.7':["a lonely hermit and high flame in dark cave","குகையில் தவமும் தழலும்","mini"],
+  'ik-2.8':["golden coins falling away from flute playing Krishna","குழலிசையில் உதிரும் பொற்காசுகள்","mini"],
+  'ik-2.9':["blue divine figure emerging from a misty threshold","ஒளிவாசலில் கண்ணன்","mini"],
+  'ik-2.10':["a seeker sees Krishna in a polished bronze mirror","கண்ணாடியில் கண்ணன்","mini"],
+  'ik-3.1':["a traveller tangled in coiled vines","பயணியைப் பிணைக்கும் கொடிகள்","mini"],
+  'ik-3.2':["a hand clutches a precious pearl close to heart","நெஞ்சோடு அணைத்த முத்து","mini"],
+  'ik-3.3':["farmer ignoring plough to reach for fruit","கனியை நாடும் உழவன்","mini"],
+  'ik-3.4':["golden fruit tree with twisted dark roots","பொற்கனியும் பின்னிய வேர்களும்","mini"],
+  'ik-3.7':["traveller leaves pack at foot of path to stars","சுமையை இறக்கிய பயணி","mini"],
+  'ik-3.8':["open hands releasing a bird at sunrise","விடுதலை பெறும் பறவை","mini"],
+  'ik-3.9':["devotee follows gold thread to distant Krishna","கண்ணனிடம் அழைக்கும் பொன்னிழை","mini"],
+  'ik-3.10':["unclenched hand with floating lotus","திறந்த உள்ளங்கையில் தாமரை","mini"],
+  'ik-4.2':["thorny vines binding wrist reaching for mango","கையைப் பிணைக்கும் முள் கொடிகள்","mini"],
+  'ik-4.3':["monsoon rain falls upon a silent veena","மழையில் நனையும் வீணை","mini"],
+  'ik-4.4':["two reflections merge into one listener in river","நீரில் ஒன்றாகும் உருவங்கள்","mini"],
+  'ik-4.6':["cracked fortress opening onto luminous dawn","உடைந்த மதிலுக்கு அப்பால் விடியல்","mini"],
+  'ik-4.7':["gold musical ripples from a flute","குழலிலிருந்து பொன்னலைகள்","mini"],
+  'ik-4.8':["fallen branch putting forth green shoots","முறிந்த கிளையில் துளிர்","mini"],
+  'ik-4.9':["sage beneath banyan watches seasons turn","பருவங்களின் சாட்சி","mini"],
+  'ik-4.10':["nested luminous temple doors receding to pure light","ஒளியை நோக்கி வாசல்கள்","mini"],
+  'ik-5.2':["a heavy basket tipping fruit downhill","சிதறும் பழங்கள்","mini"],
+  'ik-5.3':["farmer cultivating earth beside lotus pond","தாமரைக் குளத்தருகே உழவு","mini"],
+  'ik-5.4':["women sharing warm flatbread by lamplight","விளக்கொளியில் பகிர்ந்த உணவு","mini"],
+  'ik-5.5':["a white feather over potter at work","குயவனும் இறகும்","mini"],
+  'ik-5.6':["a fish resting in a quiet pool near riverbank","கரையருகே மீன்","mini"],
+  'ik-5.7':["golden fire kindled at fingertip of devotee","விரல் நுனியில் சுடர்","mini"],
+  'ik-5.8':["prayer flags on windblown mountain peak","சிகரத்தில் காற்றாடும் கொடிகள்","mini"],
+  'ik-5.9':["a soul spark ascending from dying embers toward Krishna","கண்ணனை நோக்கி உயிரொளி","mini"],
+  'ik-6.1':["an open window looking onto boundless sky","வானை நோக்கும் சாளரம்","mini"],
+  'ik-6.2':["meditator near footbridge over mist","பனியில் ஒரு பாலம்","mini"],
+  'ik-6.3':["Krishna playing flute beneath rain clouds","மழைமேகத்தின் கீழ் குழலிசை","mini"],
+  'ik-6.4':["solitary leaf swirling in wind","காற்றில் ஓர் இலை","mini"],
+  'ik-6.5':["great banyan roots turning into streams","நீரோடைகளாகும் வேர்கள்","mini"],
+  'ik-6.7':["classical dancer in temple courtyard","கோயில் முற்றத்தில் நடனம்","mini"],
+  'ik-6.9':["wax melting in candle light","உருகும் மெழுகு","mini"],
+  'ik-6.10':["a scholar sees stars rising from palm leaf manuscript","ஓலைச் சுவடியிலிருந்து விண்மீன்கள்","mini"],
+  'ik-7.1':["pilgrims walking singing to shore","கரையை நோக்கிப் பாடும் அடியார்கள்","mini"],
+  'ik-7.2':["a rain shower cools burning red embers","தணலைத் தணிக்கும் மழை","mini"],
+  'ik-7.3':["a sword laid down beside honey and healing flowers","வாளருகே தேனும் மருந்தும்","mini"],
+  'ik-7.4':["a bird flies free from a tangled net","வலையிலிருந்து விடுதலை","mini"],
+  'ik-7.7':["silver moon pulling ocean tides","நிலவும் கடலலையும்","mini"],
+  'ik-7.8':["silent woman at shrine of inner light","உள்ளத்தின் அமைதி","mini"],
+  'ik-7.9':["a tiny seed growing into a heavenly pavilion","விதையிலிருந்து விண்மண்டபம்","mini"],
+  'ik-7.10':["golden conch radiating sound","சங்கின் ஒலியலைகள்","mini"],
+  'ik-8.1':["a primordial flame inside a lotus centre","தாமரையின் நடுவே ஆதிச் சுடர்","mini"],
+  'ik-8.2':["rope knot untying into river","அவிழும் முடிச்சும் ஓடும் நீரும்","mini"],
+  'ik-8.3':["Krishna serene amid lightning","மின்னலிடையே கண்ணனின் அமைதி","mini"],
+  'ik-8.4':["deeply rooted bamboo bending in wind","காற்றில் வளையும் மூங்கில்","mini"],
+  'ik-8.6':["arrow flying through a luminous ring of stars","விண்வளையத்தைத் துளைக்கும் அம்பு","mini"],
+  'ik-8.8':["lotus opens at dawn above sundial","விடியலில் மலரும் தாமரை","mini"],
+  'ik-8.9':["two arcs meet breaking a circle of light","திறக்கும் ஒளிவட்டம்","mini"],
+  'ik-8.10':["a lone boat passing beyond two shores","கரை கடந்த படகு","mini"],
+  'ik-9.1':["broken chains crumbling to ashes by meditating sage","சாம்பலாகும் சங்கிலிகள்","mini"],
+  'ik-9.2':["thirsty wanderer caught in net in desert","பாலையில் தாகமும் வலையும்","mini"],
+  'ik-9.3':["a woman in a river boat feeling the breeze","படகில் தென்றல்","mini"],
+  'ik-9.4':["bridge of fire over chasm","நெருப்புப் பாலம்","mini"],
+  'ik-9.6':["abandoned crown in ash beside glowing lotus","சாம்பலில் கிரீடமும் தாமரையும்","mini"],
+  'ik-9.7':["crumbling wall lets sun into dark room","சுவரைத் தாண்டும் கதிரொளி","mini"],
+  'ik-9.9':["golden light beneath ocean foam","நுரைக்குக் கீழே பொன்னொளி","mini"],
+  'ik-9.10':["tiny home nestled within a vast spiral galaxy","பால்வீதியில் ஓர் இல்லம்","mini"],
+  'ik-10.1':["hands offering jasmine to Krishna’s feet","திருவடிகளில் மல்லிகை","mini"],
+  'ik-10.2':["a sage surveys branching valley trails","பல பாதைகளைக் காணும் முனிவர்","mini"],
+  'ik-10.3':["lamp shining through storm","புயலில் ஒளிரும் விளக்கு","mini"],
+  'ik-10.4':["a bright kite soaring free","வானில் பறக்கும் பட்டம்","mini"],
+  'ik-10.5':["Arjuna with bow guarding chariot in rain","போர்க்களத்தில் வில்லுடன் அர்ஜுனன்","mini"],
+  'ik-10.7':["hermit guides a weary traveller with lantern","வழிகாட்டும் துறவி","mini"],
+  'ik-10.9':["a lighthouse shines on a path through huge waves","அலைகளுக்கு நடுவே கலங்கரை விளக்கம்","mini"],
+  'ik-10.10':["cosmic banyan roots descending from stars","விண்ணிலிருந்து ஆலமர வேர்கள்","mini"],
+  'ik-11.2':["a sage under an enormous clear sky","விரிந்த வானம்","mini"],
+  'ik-11.3':["two former rivals walking together in sunshine","ஒளியில் இணைந்து நடக்கும் இருவர்","mini"],
+  'ik-11.4':["gentle waves guarding a crescent beach","கரையைத் தழுவும் அலைகள்","mini"],
+  'ik-11.5':["a listener hears a celestial flute among galaxies","விண்வெளியில் குழலிசை","mini"],
+  'ik-11.6':["a devotee helps an elder beneath soft light","முதியவருக்கு உதவும் கரம்","mini"],
+  'ik-11.7':["a single drop merging into golden sea","கடலோடு கலக்கும் துளி","mini"],
+  'ik-11.8':["a woman beholds Krishna in reflection of lotus","தாமரையில் கண்ணனின் தோற்றம்","mini"],
+  'ik-11.9':["many coloured petals form one radiant flower beneath smiling Krishna","ஒரு மலரின் பல வண்ணங்கள்","mini"],
   'ik-1.1':['One light joins Shiva and Krishna as worlds emerge','சிவனையும் கண்ணனையும் இணைக்கும் ஒரே ஒளியில் பிறக்கும் உலகங்கள்',744],
   'ik-1.6':['Stars in a brass bowl','பித்தளைக் கிண்ணத்தில் விண்மீன்கள்',744],
   'ik-2.6':['A walker reflected in the river','ஆற்றில் தெரியும் வழிப்போக்கரின் பிம்பம்',744],
@@ -1152,7 +1240,11 @@ function painting(id){
  }[id]
  if(!label)return []
  const root='/krishnaverse/paintings/'+id+'-',panel=el('details'),head=el('summary'),thumb=el('img')
- panel.className='versePainting'
+ const mini=label[2]==='mini'
+ const preview=mini?root+'420.webp':root+'360.webp'
+ panel.className='versePainting'+(mini?' miniature':'')
+ const reveal=im=>{im.onload=()=>im.classList.add('ready');im.onerror=()=>{im.hidden=true}}
+ reveal(thumb)
  thumb.width=90;thumb.height=60;thumb.alt='';thumb.loading='lazy';thumb.decoding='async';thumb.fetchPriority='low'
  head.append(thumb,el('span',label[+tamil]))
  panel.append(head)
@@ -1161,21 +1253,26 @@ function painting(id){
   const observer=new IntersectionObserver(([entry])=>{
    clearTimeout(timer)
    if(entry.isIntersecting)timer=setTimeout(()=>{
-    if(panel.isConnected)thumb.src=root+'360.webp'
+    if(panel.isConnected)thumb.src=preview
     observer.disconnect()
    },180)
   })
   observer.observe(head)
   panel.stopPreview=()=>{clearTimeout(timer);observer.disconnect()}
- }else thumb.src=root+'360.webp'
+ }else thumb.src=preview
  panel.ontoggle=()=>{
   if(!panel.open||panel.children.length>1)return
   const im=el('img')
   im.alt=label[+tamil];im.decoding='async';im.width=1536;im.height=1024
   if(!label[2])im.srcset=root+'900.webp 900w, '+root+'1536.webp 1536w'
   im.sizes='(max-width: 950px) 92vw, 46vw'
-  im.src=root+(label[2]||900)+'.webp'
+  reveal(im)
+  if(mini)im.width=im.height=420
+  im.src=mini?preview:root+(label[2]||900)+'.webp'
   panel.append(im)
+  if(book)requestAnimationFrame(()=>{
+   if(panel.isConnected&&panel.open)panel.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  })
  }
  return [panel]
 }
@@ -1227,7 +1324,7 @@ function bookPage(r){
  $('#book').textContent=tr('Ilangkural · Book One','இளங்குறள் · நூல் ஒன்று')+'　'+r.ref
  $('#name').textContent=r.title
  by.className='imprint'
- story.lang=bookLanguage();story.replaceChildren(figure,by,note(),actions,...painting("ik-"+r.ref),art)
+ story.lang=bookLanguage();story.replaceChildren(figure,by,...painting("ik-"+r.ref),note(),actions,art)
  refreshBookNavigation()
 }
 

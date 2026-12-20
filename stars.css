@@ -636,3 +636,16 @@ header button.logo:hover,.garden .top button.logo:hover{color:var(--gold)}
 .versePainting[open] summary img{display:none}
 .versePainting>img{display:block;width:100%;height:auto;border-radius:12px;margin-top:12px}
 .versePainting summary:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.versePainting{background:linear-gradient(105deg,#ffffff0d,transparent);border-radius:16px;border:1px solid var(--line);padding:10px}
+.versePainting summary img{object-fit:cover}
+.versePainting summary span{overflow-wrap:anywhere}
+.versePainting[open].miniature>img{max-width:420px;margin:1rem auto;aspect-ratio:1}
+.versePainting img[hidden]{display:none}
+.versePainting summary:after{color:var(--gold);padding-right:.3rem}
+.versePainting:lang(ta) summary{line-height:1.75}
+@media(prefers-reduced-motion:no-preference){
+ .versePainting img.ready,.authorNote{animation:kvReveal .55s ease-out}
+ .versePainting{transition:border-color .25s,background-color .25s}
+ .versePainting:hover{border-color:var(--gold);background-color:#ffba7410}
+ @keyframes kvReveal{from{opacity:0;transform:translateY(5px)}}
+}

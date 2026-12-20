@@ -4,12 +4,19 @@ const byId=id=>document.getElementById(id)
 const slides=byId('slides')
 const status=byId('status')
 const controls=['present','print','save']
-let tamil=new URLSearchParams(location.search).get('lang')==='ta'
+let preferred
+try{preferred=localStorage.getItem('kv7.language')}catch{}
+let tamil=(new URLSearchParams(location.search).get('lang')||preferred||'ta')==='ta'
 const reader=new URL('./',location.href)
 const t=(en,ta)=>tamil?ta:en
+const themes=[
+ ['Steady action','செயலும் சமநிலையும்',['2.47','2.48','3.19']],
+ ['The wandering mind','அலைபாயும் மனம்',['2.62','6.26','17.15']],
+ ['Surrender','சரணாகதி',['9.27','18.66','18.73']]
+]
 const messages={
  series:['Bhagavad Gītā','பகவத் கீதை'],
- guide:['Explore action and its rewards, or add a verse of your own choosing. This browser saves your notes and order when storage is available. Downloads and printouts include your notes.','செயலும் அதன் பலனும் பற்றிய மூன்று சுலோகங்களுடன் தொடங்கலாம். விரும்பிய சுலோகத்தையும் சேர்க்கலாம். வசதி இருந்தால் இந்த உலாவி குறிப்புகளையும் வரிசையையும் சேமிக்கும். அச்சிலும் பதிவிறக்கத்திலும் குறிப்புகள் இடம்பெறும்.'],
+ guide:['Choose a theme or enter a verse number. This browser saves your notes and order when storage is available. Downloads and printouts include your notes.','தலைப்பைத் தேர்ந்தெடுக்கவும் அல்லது சுலோக எண்ணை உள்ளிடவும். வசதி இருந்தால் இந்த உலாவி குறிப்புகளையும் வரிசையையும் சேமிக்கும். அச்சிலும் பதிவிறக்கத்திலும் குறிப்புகள் இடம்பெறும்.'],
  add:['Add verse','சேர்க்க'],present:['Present','திரையிடு'],print:['Print','அச்சிடு'],save:['Download with notes','குறிப்புகளுடன் பதிவிறக்கு'],
  previous:['Previous','முந்தையது'],next:['Next','அடுத்தது'],exit:['Exit presentation','வெளியேறு']
 }
@@ -32,6 +39,7 @@ function localise(){
 localise()
 byId('language').onclick=()=>{
  tamil=!tamil
+ try{localStorage.setItem('kv7.language',tamil?'ta':'en')}catch{}
  const url=new URL(location.href)
  url.searchParams.set('lang',tamil?'ta':'en')
  history.replaceState(null,'',url)
@@ -138,6 +146,19 @@ function draw(){
   button.onclick=()=>byId('verse-'+ref).querySelector('h2').focus()
   return button
  }))
+ const library=byId('themes')
+ library.replaceChildren(element('small',t('Add a theme','தலைப்பைச் சேர்க்க')))
+ for(const [en,ta,refs] of themes){
+  const add=element('button','＋ '+t(en,ta))
+  add.title=refs.join(' · ')
+  add.disabled=refs.every(ref=>passages.some(item=>item.ref===ref))
+  add.onclick=()=>{
+   for(const ref of refs)if(edition.has(ref)&&!passages.some(item=>item.ref===ref))passages.push({ref,note:''})
+   persist();draw()
+   byId('verse-'+refs[0]).querySelector('h2').focus()
+  }
+  library.append(add)
+ }
  slides.replaceChildren(...passages.map((item,index)=>passageCard(item,index,true)))
  controls.forEach(id=>byId(id).disabled=!passages.length)
  if(!passages.length)slides.append(element('p',t('Add a verse reference to begin.','தொடங்க ஒரு சுலோக எண்ணைச் சேர்க்கவும்.')))
@@ -159,7 +180,29 @@ function navigate(delta){
  updatePresentation()
 }
 
+let timer
+byId('audience').onclick=async()=>{
+ const dialog=byId('share'),ref=passages[current].ref
+ const url=new URL('#gita/'+ref+'/'+t('en','ta'),reader).href
+ const link=dialog.querySelector('a'),canvas=dialog.querySelector('canvas')
+ link.href=url;link.textContent=t('Read verse ','சுலோகத்தைப் படிக்க ')+ref
+ dialog.querySelector('h2').textContent=t('Follow along','இணைந்து படிக்க')
+ canvas.hidden=true
+ dialog.showModal()
+ try{
+  const {qrcode}=await import('./qr.mjs')
+  const code=qrcode(0,'M')
+  code.addData(url);code.make()
+  const n=code.getModuleCount(),ctx=canvas.getContext('2d')
+  canvas.width=canvas.height=(n+8)*6
+  ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.fillStyle='black'
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(code.isDark(i,j))ctx.fillRect((j+4)*6,(i+4)*6,6,6)
+  canvas.hidden=false
+ }catch{link.textContent=url}
+}
 function exitPresentation(){
+ clearInterval(timer)
  presenting=false
  document.body.classList.remove('presenting')
  byId('transport').hidden=true
@@ -170,6 +213,12 @@ function exitPresentation(){
 byId('present').onclick=()=>{
  current=0
  presenting=true
+ const start=performance.now()
+ const tick=()=>{
+  const seconds=Math.floor((performance.now()-start)/1000)
+  byId('clock').textContent=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+ }
+ tick();timer=setInterval(tick,1000)
  document.body.classList.add('presenting')
  byId('transport').hidden=false
  updatePresentation()
@@ -178,7 +227,7 @@ byId('next').onclick=()=>navigate(1)
 byId('previous').onclick=()=>navigate(-1)
 byId('exit').onclick=exitPresentation
 document.addEventListener('keydown',event=>{
- if(!presenting||!['Escape','ArrowRight','ArrowLeft'].includes(event.key))return
+ if(byId("share").open||!presenting||!['Escape','ArrowRight','ArrowLeft'].includes(event.key))return
  event.preventDefault()
  if(event.key==='Escape')exitPresentation()
  else navigate(event.key==='ArrowRight'?1:-1)
