@@ -97,3 +97,40 @@ for(const ref of ['4.7','16.21','16.2','2.20','11.15','11.13','10.42','10.20','7
  assert(journey.includes('Gītā '+ref+"'")&&journey.includes('கீதை '+ref+"'"))
 }
 console.log('PASS four articulated head meshes and ten bilingual flight references')
+
+// The brief blinks must not pull the entire head down. Replaying a cue
+// after a seek must restore the same motion even with the page paused.
+const cast=new T.Scene(),reaction=new T.Texture()
+const portraitsRig=countryside(T,cast,dawn,portraits,reaction)
+camera.aspect=390/844
+for(const [name,t,blink,iris] of [
+ ['Arjuna',6.39,8.225,[819,931]],['Krishna',11.68,10.13,[705,821]]
+]){
+ const head=cast.getObjectByName(name+' · portrait')
+ const pearl=cast.getObjectByName(name+' · pearl')
+ assert(head.geometry.attributes.localPose.normalized)
+ assert(pearlHasDepth(pearl))
+ const pose=at=>{
+  portraitsRig.frame(at,camera,0,0,1)
+  const u=head.material.uniforms
+  return [u.gaze,u.performance,u.motion,pearl.material.uniforms.motion].flatMap(a=>a.value.toArray())
+ }
+ const initial=pose(t)
+ assert(pearl.visible&&head.visible)
+ assert(initial.every(Number.isFinite))
+ const f=shot(t,camera.aspect)
+ for(const pixel of iris)assert(Math.abs(pixel/1536-f.cx)<.45*f.w)
+ assert(performanceAt(t).lids>0&&performanceAt(t).lids<1)
+ assert(performanceAt(blink).lids>.99&&performanceAt(blink).bow===0)
+ assert.notDeepEqual(initial,pose(blink))
+ pose(28)
+ assert(!pearl.visible&&!head.visible)
+ assert.deepEqual(initial,pose(t))
+}
+function pearlHasDepth(mesh){
+ mesh.geometry.computeBoundingBox()
+ const {min,max}=mesh.geometry.boundingBox
+ return max.z-min.z>10
+}
+assert(performanceAt(13.25).smile===1)
+console.log('PASS eyelid, gaze and breath cues, portrait framing, 3D pendants and seek replay')
