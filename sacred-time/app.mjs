@@ -1,4 +1,5 @@
-import {sectionChooser} from '../sections.mjs'
+import {sectionChooser} from '../sections.mjs?v=17'
+import {loadTamil,tamilCredit} from '../gita-edition.mjs?v=17'
 import {ages,anchors,sources,questions} from './ages.mjs'
 import {events,galacticOrbit,planetSources,planets} from './astro.mjs'
 import {total,share,turns,starts,colour,modes,tracks,point,selectEvent,toggle,jump,advance,fromHash,clamp} from './clock.mjs'
@@ -111,11 +112,23 @@ export function start(){
    <p>${unit(a.years,k)} · ${a.years*100/total}% · ${tr('Dharma','தர்மம்')} ${4-age}/4</p>
    <p>${tr('The Bhāgavatam pictures Dharma as a bull. Each leg is a support for right living. The four ages trace what happens as those supports give way.','பாகவதத்தில் தர்மம் ஒரு காளையின் உருவில் வருகிறது. ஒவ்வொரு காலும் அறவாழ்வின் ஓர் ஆதாரம். அந்த ஆதாரங்கள் தளர்வதை நான்கு யுகங்கள் காட்டுகின்றன.')}</p>
    ${a.refs.map(id=>{const v=anchors[id];return `<hr>${eyebrow(tr('Scripture · Bhagavad Gītā','திருநூல் · பகவத் கீதை')+' '+id)}<p lang="sa" class="verse">${v.sanskrit}</p>
-   <p lang="sa-Latn" class="roman">${v.iast}</p><h3>${tr('A reading of the verse','செய்யுளின் கருத்து')}</h3><p>${v.meaning[k]}</p>${refLink(id)}`}).join('')}
+   <p lang="sa-Latn" class="roman">${v.iast}</p><div data-tamil="${id}"></div><h3>${tr('A reading of the verse','செய்யுளின் கருத்து')}</h3><p>${v.meaning[k]}</p>${refLink(id)}`}).join('')}
    <p class="muted">${tr('Readings follow Annie Besant’s fourth edition (1922). The images of everyday life are reflections.','கருத்துரைகள் அன்னி பெசன்ட்டின் நான்காம் பதிப்பை (1922) அடிப்படையாகக் கொண்டவை. அன்றாட வாழ்வின் காட்சிகள் சிந்தனைக்கானவை.')}</p>
    <hr><p>${a.bridge[k]}</p>
    <button id="across" class="primary">${name((age+1)%4)} →</button>
    <button id="basis">${tr('Sources','ஆதாரங்கள்')}</button>`)
+  if(k){
+   const slots=$('page').querySelectorAll('[data-tamil]')
+   loadTamil().then(lines=>{
+    for(const slot of slots){
+     const ref=slot.dataset.tamil
+     if(!slot.isConnected||!lines[ref])continue
+     const verse=document.createElement('p')
+     verse.lang='ta';verse.textContent=lines[ref]
+     slot.append(verse,tamilCredit(ref))
+    }
+   })
+  }
   $('across').onclick=()=>{dialog.close();chooseAge((age+1)%4);$('ages').children[(age+1)%4].focus({preventScroll:true})}
   $('basis').onclick=info
  }
