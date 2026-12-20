@@ -625,3 +625,14 @@ header button.logo:hover,.garden .top button.logo:hover{color:var(--gold)}
  .bookOne #story .pairActions button,.bookOne #story .pairActions a{font-size:14px;padding-inline:8px}
  .bookOne #story .pairActions button:lang(ta){font-size:12px}
 }
+
+.versePainting{margin:16px 0;display:block;border-block:1px solid var(--line);padding:10px 0}
+.versePainting summary{display:flex;align-items:center;gap:14px;cursor:pointer;font:19px/1.3 Georgia,serif;color:var(--gold)}
+.versePainting summary::-webkit-details-marker{display:none}
+.versePainting summary:lang(ta){font:15px/1.6 system-ui}
+.versePainting summary:after{content:'＋';margin-left:auto}
+.versePainting[open] summary:after{content:'−'}
+.versePainting summary img{width:90px;height:60px;border-radius:9px;flex:none}
+.versePainting[open] summary img{display:none}
+.versePainting>img{display:block;width:100%;height:auto;border-radius:12px;margin-top:12px}
+.versePainting summary:focus-visible{outline:2px solid var(--gold);outline-offset:4px}

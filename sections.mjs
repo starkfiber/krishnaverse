@@ -83,9 +83,12 @@ function showTalk(panel,list,talk,ta){
   const lang=select.value,c=copy[lang]
   box.lang=lang;back.textContent='← '+c[9]
   body.replaceChildren(el('h2',c[1]),el('p',c[2]))
+  const prepare=el('a',lang==='ta'?'கீதை உரையைத் தயாரிக்க ↗':'Prepare a Gītā talk ↗')
+  prepare.href='/krishnaverse/talk.html?lang='+(lang==='ta'?'ta':'en')
+  body.append(prepare,el('hr'))
   refs.forEach((ref,i)=>{
    const row=rows?.[i],a=el('a', ['02–05','05–07','07–10'][i]+' min　·　'+ref+' ↗')
-   a.href='/krishnaverse#gita/'+ref+'/'+(ta?'ta':'en')
+   a.href='/krishnaverse#gita/'+ref+'/'+(lang==='ta'?'ta':'en')
    a.target='_blank';a.rel='noopener';body.append(a)
    if(row){
     const d=el('details'),src=el('a','Annie Besant · 1922 ↗')

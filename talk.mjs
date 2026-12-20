@@ -1,0 +1,247 @@
+import {reflections,editionSource,parseReference,restorePassages,storageKey} from './talk-data.mjs'
+
+const byId=id=>document.getElementById(id)
+const slides=byId('slides')
+const status=byId('status')
+const controls=['present','print','save']
+let tamil=new URLSearchParams(location.search).get('lang')==='ta'
+const reader=new URL('./',location.href)
+const t=(en,ta)=>tamil?ta:en
+const messages={
+ series:['Bhagavad Gītā','பகவத் கீதை'],
+ guide:['Explore action and its rewards, or add a verse of your own choosing. This browser saves your notes and order when storage is available. Downloads and printouts include your notes.','செயலும் அதன் பலனும் பற்றிய மூன்று சுலோகங்களுடன் தொடங்கலாம். விரும்பிய சுலோகத்தையும் சேர்க்கலாம். வசதி இருந்தால் இந்த உலாவி குறிப்புகளையும் வரிசையையும் சேமிக்கும். அச்சிலும் பதிவிறக்கத்திலும் குறிப்புகள் இடம்பெறும்.'],
+ add:['Add verse','சேர்க்க'],present:['Present','திரையிடு'],print:['Print','அச்சிடு'],save:['Download with notes','குறிப்புகளுடன் பதிவிறக்கு'],
+ previous:['Previous','முந்தையது'],next:['Next','அடுத்தது'],exit:['Exit presentation','வெளியேறு']
+}
+function localise(){
+ const lang=tamil?'ta':'en'
+ document.documentElement.lang=lang
+ document.querySelector('h1').textContent=t('Prepare a Gītā talk','கீதை உரை தயாரிக்க')
+ document.title=document.querySelector('h1').textContent+' · Krishnaverse'
+ byId('home').href=new URL('#gita/'+lang,reader).href
+ byId('home').textContent=t('← Krishnaverse','← கிருஷ்ணவெர்ஸ்')
+ byId('language').textContent=t('தமிழ்','English')
+ byId('language').lang=t('ta','en')
+ for(const [id,pair] of Object.entries(messages))byId(id).textContent=t(...pair)
+ document.querySelector('label').textContent=t('Chapter and verse','அத்தியாயமும் சுலோகமும்')
+ byId('reference').placeholder=t('e.g. 6.26','எ.கா. 6.26')
+ slides.ariaLabel=t('Selected passages','தேர்ந்தெடுத்த சுலோகங்கள்')
+ byId('outline').ariaLabel=t('Jump to a verse','சுலோகத்திற்குச் செல்ல')
+ byId('transport').ariaLabel=t('Presentation controls','திரையிடல் கட்டுப்பாடுகள்')
+}
+localise()
+byId('language').onclick=()=>{
+ tamil=!tamil
+ const url=new URL(location.href)
+ url.searchParams.set('lang',tamil?'ta':'en')
+ history.replaceState(null,'',url)
+ localise()
+ status.textContent=''
+ draw()
+}
+
+
+function element(tag,text){
+ const node=document.createElement(tag)
+ if(text!==undefined)node.textContent=text
+ return node
+}
+
+let edition=new Map()
+let passages=[]
+let credit=''
+let current=0
+let presenting=false
+
+function persist(){
+ try{
+  localStorage.setItem(storageKey,JSON.stringify(passages))
+  status.textContent=t('Talk saved on this device.','இந்தச் சாதனத்தில் உரை சேமிக்கப்பட்டது.')
+ }catch{
+  status.textContent=t('Browser storage is unavailable. Download a copy to keep your talk.','உலாவியில் சேமிக்க முடியவில்லை. உரையைப் பதிவிறக்கிக் கொள்ளுங்கள்.')
+ }
+}
+
+function sourceLink(label,url){
+ const link=element('a',label)
+ link.href=url
+ return link
+}
+
+function passageCard(item,index,editable){
+ const row=edition.get(item.ref)
+ const card=element('article')
+ card.id='verse-'+item.ref
+ const heading=element('h2',t(...messages.series)+' '+item.ref)
+ heading.tabIndex=-1
+ const sanskrit=element('p',row.sa)
+ sanskrit.lang='sa'
+ const translation=element('p',row.en)
+ translation.lang='en'
+ const notes=element('div')
+ notes.className='notes'
+ notes.append(element('h3',t('Speaker notes','பேச்சாளர் குறிப்புகள்')),element('p',item.note))
+ notes.hidden=!item.note.trim()
+ const references=element('div')
+ references.className='references'
+ references.append(sourceLink(t('Read in Krishnaverse','கீதையில் படிக்க'),new URL('#gita/'+item.ref+'/'+(tamil?'ta':'en'),reader)))
+ if(editionSource(row.url))references.append(sourceLink(t('Source revision · ','மூலப் பதிப்பு · ')+row.rev,row.url))
+ card.append(heading,sanskrit)
+ if(tamil){
+  if(reflections[item.ref])card.append(element('small','தமிழ்ச் சிந்தனை'),element('p',reflections[item.ref]))
+  card.append(element('small','ஆங்கில மொழிபெயர்ப்பு · Annie Besant'))
+ }
+ card.append(translation,notes,references)
+ if(!editable)return card
+ const editor=element('div')
+ editor.className='editing'
+ const label=element('label',t('Speaker notes for ','பேச்சாளர் குறிப்புகள் · ')+item.ref)
+ const input=element('textarea')
+ input.id='note-'+item.ref
+ label.htmlFor=input.id
+ input.value=item.note
+ input.rows=3
+ input.maxLength=4000
+ input.oninput=()=>{
+  item.note=input.value
+  notes.querySelector('p').textContent=item.note
+  notes.hidden=!item.note.trim()
+  persist()
+ }
+ const buttons=element('div')
+ buttons.className='controls'
+ for(const [action,label,offset] of [['up',t('Move up','மேலே'),-1],['down',t('Move down','கீழே'),1],['remove',t('Remove','நீக்கு'),0]]){
+  const button=element('button',label)
+  button.type='button'
+  button.id=action+'-'+item.ref
+  button.setAttribute('aria-label',label+' '+item.ref)
+  button.disabled=action!=='remove'&&(index+offset<0||index+offset>=passages.length)
+  button.onclick=()=>{
+   const [selected]=passages.splice(index,1)
+   if(action!=='remove')passages.splice(index+offset,0,selected)
+   persist()
+   draw()
+   const focus=byId(button.id)
+   if(focus&&!focus.disabled)focus.focus()
+   else (slides.children[Math.min(index,passages.length-1)]?.querySelector('h2')||byId('reference')).focus()
+  }
+  buttons.append(button)
+ }
+ editor.append(label,input,buttons)
+ card.append(editor)
+ return card
+}
+
+function draw(){
+ byId('outline').replaceChildren(...passages.map(({ref})=>{
+  const button=element('button',ref)
+  button.onclick=()=>byId('verse-'+ref).querySelector('h2').focus()
+  return button
+ }))
+ slides.replaceChildren(...passages.map((item,index)=>passageCard(item,index,true)))
+ controls.forEach(id=>byId(id).disabled=!passages.length)
+ if(!passages.length)slides.append(element('p',t('Add a verse reference to begin.','தொடங்க ஒரு சுலோக எண்ணைச் சேர்க்கவும்.')))
+}
+
+function updatePresentation(){
+ Array.from(slides.children).forEach((card,i)=>card.hidden=presenting&&i!==current)
+ byId('position').textContent=(current+1)+' / '+passages.length
+ byId('previous').disabled=current===0
+ byId('next').disabled=current>=passages.length-1
+ if(presenting){
+  slides.children[current]?.querySelector('h2').focus({preventScroll:true})
+  window.scrollTo(0,0)
+ }
+}
+
+function navigate(delta){
+ current=Math.max(0,Math.min(passages.length-1,current+delta))
+ updatePresentation()
+}
+
+function exitPresentation(){
+ presenting=false
+ document.body.classList.remove('presenting')
+ byId('transport').hidden=true
+ updatePresentation()
+ byId('present').focus()
+}
+
+byId('present').onclick=()=>{
+ current=0
+ presenting=true
+ document.body.classList.add('presenting')
+ byId('transport').hidden=false
+ updatePresentation()
+}
+byId('next').onclick=()=>navigate(1)
+byId('previous').onclick=()=>navigate(-1)
+byId('exit').onclick=exitPresentation
+document.addEventListener('keydown',event=>{
+ if(!presenting||!['Escape','ArrowRight','ArrowLeft'].includes(event.key))return
+ event.preventDefault()
+ if(event.key==='Escape')exitPresentation()
+ else navigate(event.key==='ArrowRight'?1:-1)
+})
+byId('print').onclick=()=>window.print()
+byId('save').onclick=()=>{
+ const output=document.implementation.createHTMLDocument(t('Gītā talk · Krishnaverse','கீதை உரை · கிருஷ்ணவெர்ஸ்'))
+ output.documentElement.lang=document.documentElement.lang
+ const meta=output.createElement('meta')
+ meta.setAttribute('charset','utf-8')
+ output.head.prepend(meta)
+ const viewport=output.createElement('meta')
+ viewport.name='viewport'
+ viewport.content='width=device-width, initial-scale=1'
+ output.head.append(viewport)
+ const style=element('style','body{max-width:46rem;margin:2rem auto;padding:0 1rem;font:1rem/1.6 system-ui;color:#211e1b}article{border-top:1px solid #888;padding:1rem 0}p{white-space:pre-wrap;overflow-wrap:anywhere}[lang=sa]{font-size:1.2em}a+a{margin-left:1rem}@media print{article{break-inside:avoid}a{color:inherit}}')
+ output.head.append(style)
+ output.body.append(element('h1',t('My Gītā talk','என் கீதை உரை')),...passages.map((item,index)=>passageCard(item,index,false)),element('p',credit))
+ const url=URL.createObjectURL(new Blob(['<!doctype html>\n',output.documentElement.outerHTML],{type:'text/html;charset=utf-8'}))
+ const link=sourceLink('Download',url)
+ link.download=t('gita-talk.html','gita-talk-ta.html')
+ document.body.append(link)
+ link.click()
+ link.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+
+byId('add-form').onsubmit=event=>{
+ event.preventDefault()
+ const input=byId('reference')
+ const ref=parseReference(input.value)
+ if(!edition.has(ref)){
+  status.textContent=t('Enter a verse in this edition, such as 6.26.','இந்தப் பதிப்பில் உள்ள சுலோக எண்ணை உள்ளிடவும். எடுத்துக்காட்டு 6.26.')
+  return
+ }
+ if(passages.some(item=>item.ref===ref)){
+  status.textContent=t('This passage is already in your talk.','இந்தச் சுலோகம் ஏற்கெனவே உரையில் உள்ளது.')
+  byId('verse-'+ref).querySelector('h2').focus()
+  return
+ }
+ passages.push({ref,note:''})
+ input.value=''
+ persist()
+ draw()
+ byId('verse-'+ref).querySelector('h2').focus()
+}
+
+byId('language').disabled=byId('add').disabled=true
+controls.forEach(id=>byId(id).disabled=true)
+status.textContent=t('Opening the Gītā edition…','கீதை திறக்கப்படுகிறது…')
+try{
+ const response=await fetch(new URL('./gita.json',location.href))
+ if(!response.ok)throw new Error('Edition unavailable')
+ const data=await response.json()
+ edition=new Map(data.rows.map(row=>[row.ref,row]))
+ credit=data.credit
+ byId('language').disabled=byId('add').disabled=false
+ let raw=null
+ try{raw=localStorage.getItem(storageKey)}catch{}
+ passages=restorePassages(raw,edition)
+ byId('credit').textContent=credit
+ status.textContent=''
+ draw()
+}catch{
+ status.textContent=t('The edition could not be opened. Reload the page to try again.','கீதையைத் திறக்க முடியவில்லை. பக்கத்தை மீண்டும் ஏற்றவும்.')
+}

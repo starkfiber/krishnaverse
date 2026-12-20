@@ -1,4 +1,4 @@
-import {sectionChooser} from './sections.mjs'
+import {sectionChooser} from './sections.mjs?v=15'
 const $=q=>document.querySelector(q), el=(tag,t='')=>{let e=document.createElement(tag);e.textContent=t;return e};
 const ik=location.pathname.includes('ilangkural'),name=ik?'IlangKural':'Bhagavad Gītā',fallback=ik?'1.1':'2.47';
 const dialog=$('dialog'),box=$('#content'),stage=$('#stage'),anim=$('#play');
@@ -718,6 +718,7 @@ function scene(n){
  const b=el('div');b.className='scene';b.style.backgroundPosition=[.4,50,99.6][n%3]+'% '+[.3,33.45,66.55,99.7][Math.floor(n/3)]+'%';return b
 }
 function door(label,href){const a=el('a',label);a.href=href;a.onclick=()=>dialog.close();return a}
+let showCycleArt=false
 function gallery(view='start',n=0){
  const tr=words,k=Number(tamil),heading=view==='ages'?tr('Four yugas','நான்கு யுகங்கள்'):view==='path'?tr('My path','என் பாதை'):view==='time'?tr('Sacred time','புனிதக் காலம்'):view==='book'?tr('Eleven chapters','பதினொரு அத்தியாயங்கள்'):tr('Explore','தேடுங்கள்')
  show(heading);box.className='gate';box.lang=tamil?'ta':'en'
@@ -757,7 +758,10 @@ function gallery(view='start',n=0){
   box.append(list)
  }else if(view==='time'){
   const p=cycle[n],bar=el('div');bar.className='gateSteps'
-  box.append(scene(p[5]),el('small',tr('A reading through the ages','யுகங்களின் வழியே')+' · '+(n+1)+' / '+cycle.length),el('h3',p[1+k]),el('p',p[3+k]),door(tr('Read Gītā ','கீதை ')+p[0]+' ↗',readerHref(p[0])))
+  const [plate]=painting('bg-'+p[0])
+  plate.open=showCycleArt
+  plate.addEventListener('toggle',()=>{if(plate.isConnected)showCycleArt=plate.open})
+  box.append(plate,el('small',tr('A reading through the ages','யுகங்களின் வழியே')+' · '+(n+1)+' / '+cycle.length),el('h3',p[1+k]),el('p',p[3+k]),door(tr('Read Gītā ','கீதை ')+p[0]+' ↗',readerHref(p[0])))
   const back=makeButton('←',()=>gallery('time',n-1));back.disabled=!n;back.ariaLabel=tr('Previous','முந்தையது')
   bar.append(back,n===cycle.length-1?makeButton(tr('My path →','என் பாதை →'),()=>gallery('path')):makeButton(tr('Continue →','தொடர்க →'),()=>gallery('time',n+1)));box.append(bar);if(n===3)box.append(makeButton(tr('The four yugas','நான்கு யுகங்கள்'),()=>gallery('ages')))
  }else{
@@ -1112,6 +1116,69 @@ function refreshBookNavigation(){
  $('#lng').lang=tamil?'en':'ta'
  if($('#play'))$('#play').textContent=$('#play').getAttribute('aria-pressed')==='true'?tr('Pause','இடைநிறுத்து'):tr('Rotate','சுழற்று')
 }
+function painting(id){
+ const label={
+  'ik-1.1':['One light joins Shiva and Krishna as worlds emerge','சிவனையும் கண்ணனையும் இணைக்கும் ஒரே ஒளியில் பிறக்கும் உலகங்கள்',744],
+  'ik-1.6':['Stars in a brass bowl','பித்தளைக் கிண்ணத்தில் விண்மீன்கள்',744],
+  'ik-2.6':['A walker reflected in the river','ஆற்றில் தெரியும் வழிப்போக்கரின் பிம்பம்',744],
+  'ik-2.1':['A woman gazes into a mirror','கண்ணாடியில் தன்னைப் பார்க்கும் பெண்',744],
+  'ik-3.5':['A family shares a simple meal beneath Shiva and Krishna','சிவனும் கண்ணனும் அருள்புரிய எளிய உணவைப் பகிரும் குடும்பம்',744],
+  'ik-3.6':['The load is down, the rope still in hand','சுமை இறங்கியும் கையில் கயிறு',744],
+  'ik-4.1':['A quiet face in lamplight','விளக்கொளியில் அமைதியான முகம்',744],
+  'ik-4.5':['An actor removes his makeup','ஒப்பனையைக் கலைக்கும் நடிகர்',744],
+  'ik-5.10':['Shelter from the rain beside Krishna','மழையில் கண்ணன் அருகே அடைக்கலம்',744],
+  'ik-6.8':['Meditation at sunrise','விடியலில் தியானம்',744],
+  'ik-8.5':['The river meets the sea','கடலில் கலக்கும் ஆறு',744],
+  'ik-7.5':['Mother and child plant a seed','விதை நடும் தாயும் குழந்தையும்',744],
+  'ik-8.7':['Sunlight reaches a swimmer underwater','நீருக்குள் நீந்துபவரைத் தொடும் சூரிய ஒளி',744],
+  'ik-9.5':['A goldsmith sees his face in molten gold beneath Shiva and Krishna','சிவனும் கண்ணனும் அருள்புரிய உருகிய பொன்னில் தன் முகத்தைக் காணும் பொற்கொல்லர்',744],
+  'ik-9.8':['Clearing dust to let the light through','தூசியைத் துடைத்ததும் தெரியும் ஒளி',744],
+  'ik-10.6':['A banyan stands through the storm','புயலிலும் நிலைத்து நிற்கும் ஆலமரம்',744],
+  'ik-10.8':['Sweeping the temple courtyard','கோயில் முற்றத்தைப் பெருக்கும் பணி',744],
+  'ik-11.1':['The first stars above the setting sun','அந்தி வானில் முதல் விண்மீன்கள்',744],
+  'ik-11.10':['One light on many faces by the river','ஆற்றங்கரையில் பல முகங்களில் ஒரே ஒளி',744],
+  'ik-5.1':['A jasmine garland for Krishna','கண்ணனுக்கு ஒரு மல்லிகை மாலை'],
+  'ik-6.6':['The weaver loosens a knot','முடிச்சை அவிழ்க்கும் நெசவாளர்'],
+  'ik-7.6':['Silence after a quarrel','சண்டைக்குப் பின் அமைதி'],
+  'bg-9.27':['A meal offered with love','அன்புடன் பரிமாறும் உணவு'],
+  'bg-2.47':['Watering a mango sapling','மாங்கன்றுக்கு நீர் ஊற்றுதல்'],
+  'bg-4.3':['Arjuna listens to his friend','தோழனின் சொற்களைக் கேட்கும் அர்ஜுனன்'],
+  'bg-4.8':['A village rebuilds its bridge','பாலத்தை மீண்டும் கட்டும் ஊர் மக்கள்'],
+  'bg-8.17':['Brahmā between day and night','பகலுக்கும் இரவுக்கும் இடையில் பிரம்மா'],
+  'bg-8.18':['Moonlight scatters on the water','நீரலைகளில் சிதறும் நிலவொளி'],
+  'bg-8.20':['Still water before dawn','விடியுமுன் அமைதியான ஏரி'],
+  'bg-18.66':['Arjuna rests with Krishna','கண்ணனிடம் அடைக்கலம் புகும் அர்ஜுனன்'],
+  'bg-4.1':['Krishna teaches Vivasvān','விவஸ்வானுக்கு உபதேசிக்கும் கண்ணன்']
+ }[id]
+ if(!label)return []
+ const root='/krishnaverse/paintings/'+id+'-',panel=el('details'),head=el('summary'),thumb=el('img')
+ panel.className='versePainting'
+ thumb.width=90;thumb.height=60;thumb.alt='';thumb.loading='lazy';thumb.decoding='async';thumb.fetchPriority='low'
+ head.append(thumb,el('span',label[+tamil]))
+ panel.append(head)
+ let timer
+ if(typeof IntersectionObserver==='function'){
+  const observer=new IntersectionObserver(([entry])=>{
+   clearTimeout(timer)
+   if(entry.isIntersecting)timer=setTimeout(()=>{
+    if(panel.isConnected)thumb.src=root+'360.webp'
+    observer.disconnect()
+   },180)
+  })
+  observer.observe(head)
+  panel.stopPreview=()=>{clearTimeout(timer);observer.disconnect()}
+ }else thumb.src=root+'360.webp'
+ panel.ontoggle=()=>{
+  if(!panel.open||panel.children.length>1)return
+  const im=el('img')
+  im.alt=label[+tamil];im.decoding='async';im.width=1536;im.height=1024
+  if(!label[2])im.srcset=root+'900.webp 900w, '+root+'1536.webp 1536w'
+  im.sizes='(max-width: 950px) 92vw, 46vw'
+  im.src=root+(label[2]||900)+'.webp'
+  panel.append(im)
+ }
+ return [panel]
+}
 function bookText(r){
  const [en,ta]=commentary[r.ref]
  return ['Ilangkural · Book One · '+r.ref+' · p. '+printed[r.ref][2],'IK · Infinite Krishna',
@@ -1160,7 +1227,7 @@ function bookPage(r){
  $('#book').textContent=tr('Ilangkural · Book One','இளங்குறள் · நூல் ஒன்று')+'　'+r.ref
  $('#name').textContent=r.title
  by.className='imprint'
- story.lang=bookLanguage();story.replaceChildren(figure,by,note(),actions,art)
+ story.lang=bookLanguage();story.replaceChildren(figure,by,note(),actions,...painting("ik-"+r.ref),art)
  refreshBookNavigation()
 }
 
@@ -1238,6 +1305,7 @@ function select(i,push=true,savePlace=true){
  if(walk)leavePath();
 
  if(!rows[i])return;
+ for(const panel of $('#story').querySelectorAll('.versePainting'))panel.stopPreview?.()
  pos=i;dialog.close();let r=rows[i],ref=r.ref,[c,v]=ref.split('.');
  const hash=(book?'#b/':'#')+ref
  if(push&&location.hash!==hash){
@@ -1262,6 +1330,7 @@ function select(i,push=true,savePlace=true){
   const sa=el('p',r.sa);sa.lang='sa';
   $('#story').replaceChildren(sa,el('small','English · Annie Besant, 1922'),el('p',r.en),link('Wikisource contributors ↗',r.url),document.createTextNode(' · '),link('CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/'));
  }
+ if(!ik)$('#story').append(...painting('bg-'+ref))
  const cross=book?null:bridgeFor(ref);if(cross){cross.className='bridge';$('#story').append(cross)}
  if(ik)$('#story').append(makeButton(words('Write a reflection','குறிப்பு எழுதுக'),()=>journal(ref)));
  $('#explain').textContent=ik?'Explore Gītā '+bridges[Number(c)-1][0]+' with Krishna Guide':'Krishna Guide · '+ref;

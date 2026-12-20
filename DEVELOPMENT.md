@@ -50,3 +50,9 @@ Open the lotus mark for the five sections. Change the language at any point. The
 - [Kids](https://starkfiber.my/krishnaverse#kids/1/en) includes stories, songs and guided chanting.
 
 Use Node 22 with Three.js 0.180.0. Run all suites with `for f in *test.mjs sacred-time/tests/*test.mjs sprint-7/tests/*test.mjs; do node "$f" || exit 1; done`. Build only the files named in `build.py`. The guide stays on the server. Motion needs consent on supported devices and is optional.
+
+## Preparing a Gītā talk
+
+Open the lotus menu, select Give a Gītā talk, then Prepare a Gītā talk. The workspace is at `/krishnaverse/talk.html`. Add passages by reference and arrange them with Move up and Move down. Speaker notes and the passage order stay in this browser’s local storage. Download a self-contained HTML reading copy to keep Sanskrit, the bundled English edition, notes and citation links available offline. The workspace currently uses English interface text. Its return links respect the reader’s language. Present hides speaker notes. Arrow keys change the passage and Escape returns to the editor. Run `node talk.test.mjs` to validate stored selections and citation revisions.
+
+The talk workspace supports ?lang=ta and ?lang=en, a shared local draft and Tamil digits. Sixteen Tamil editorial reflections are separate from the Sanskrit and Annie Besant English edition. Projector mode hides notes. Print and offline exports include them.

@@ -3,10 +3,19 @@ from pathlib import Path
 import json,shutil,sys
 root=Path(__file__).resolve().parent
 def inputs(modules):
+    for key in 'ik-1.1 ik-1.6 ik-2.6 ik-2.1 ik-3.5 ik-3.6 ik-4.1 ik-4.5 ik-5.10 ik-6.8 ik-8.5 ik-7.5 ik-8.7 ik-9.5 ik-9.8 ik-10.6 ik-10.8 ik-11.1 ik-11.10'.split():
+        for width in (360,744):
+            name=f'paintings/{key}-{width}.webp'
+            yield name,root/name
+    for key in ('ik-5.1','ik-6.6','ik-7.6','bg-9.27','bg-2.47','bg-4.1','bg-4.3','bg-4.8','bg-8.17','bg-8.18','bg-8.20','bg-18.66'):
+        for width in (360,900,1536):
+            name=f'paintings/{key}-{width}.webp'
+            yield name,root/name
     three=modules/'three'
     if json.loads((three/'package.json').read_text())['version']!='0.180.0':
         raise ValueError('Three.js version mismatch')
     for name in ('index.html','stars.js','stars.css','lotus.svg','gita.json','atlas.mjs','motion.mjs','sections.mjs','sections.css',
+                 'talk.html','talk.css','talk.mjs','talk-data.mjs',
                  'sacred-time/app.mjs','sacred-time/clock.mjs','sacred-time/illumination.mjs','sacred-time/style.css','sacred-time/ages.mjs',
                  'sacred-time/astro.mjs','sacred-time/chakra.mjs','sacred-time/sky.mjs','sacred-time/dawn.mjs','sacred-time/planets.mjs',
                  'sprint-7/art/plain.webp','sprint-7/art/conversation.webp','sprint-7/field.mjs',

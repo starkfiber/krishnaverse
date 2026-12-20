@@ -5,7 +5,7 @@ const routing=e=>{if(first!==app()){e.stopImmediatePropagation();location.reload
 addEventListener('hashchange',routing,true)
 addEventListener('popstate',routing,true)
 if(first==='reader'){
- import('./sprint-7/entry.mjs')
+ import('./sprint-7/entry.mjs?v=15')
  window.addEventListener('kv:take-flight',()=>{
   if(app()!=='flight')return
   first='flight'
