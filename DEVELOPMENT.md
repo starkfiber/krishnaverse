@@ -10,7 +10,7 @@ Ilangkural by IK (Infinite Krishna) opens with 110 original Tamil couplet facsim
 Lotus is the only view on both routes. The paired reading index contains 42 editorial comparisons covering 60 distinct verses in all 18 chapters. A chapter invitation takes other verses to a pair. Short word links remain separate. Ilangkural has its own original questions and practices.
 
 ## Daily companion
-Today uses the local calendar. Readers can choose one of three Gītā paths or eleven Ilangkural themes. Language and focus are saved as unencrypted preferences. The earlier daily readings are under More readings. Tamil reflections are original study aids, not verse translations. Find guidance matches themes on the device. Speech uses only voices marked local by the browser.
+Today uses the local calendar. Readers can choose one of three Gītā paths or eleven Ilangkural themes. Language and focus are saved as unencrypted preferences. The earlier daily readings are under More readings. Tamil reflections are original study aids displayed separately from the translation. Find guidance matches themes on the device. Speech uses only voices marked local by the browser.
 
 ## Krishna Guide
 Run node guide.test.mjs from the repository root with Node 22+. The static build excludes server files. For the SFE host install guide-route.ts as app/api/sfe/krishnaverse/guide/route.ts beside guide-api.mjs and guide-api.d.mts. Allow the exact /api/sfe/krishnaverse/guide path through the host domain dispatcher. Existing SFE session and body validation helpers are required.
@@ -22,7 +22,7 @@ DeepSeek is limited to explicit chat. The reader, daily content, topic shortcuts
 Keep provider configuration outside the repo and web root. Limits per process are eight requests per account and sixty total per hour, three concurrent. Restart resets counters.
 
 ## Lotus journeys
-Open #duty/1/en, #remembrance/1/ta or #surrender/1/en. Fourteen steps use thirteen passages. Tamil and English are editorial meditations. The edition remains Sanskrit and English. The guide now accepts only passage-specific response keys, with locally written text for each choice. Unknown choices are withheld. Where no reflection exists, only a reading prompt is offered. Edition changes require explicit review and a new SHA-256 pin. This limits generated text but cannot guarantee the relevance of every choice or replace human review.
+Open #duty/1/en, #remembrance/1/ta or #surrender/1/en. Fourteen steps use thirteen passages. Tamil and English are editorial meditations. The Tamil reader displays a separate translation beside the Sanskrit. The guide now accepts only passage-specific response keys, with locally written text for each choice. Unknown choices are withheld. Where no reflection exists, only a reading prompt is offered. Edition changes require explicit review and a new SHA-256 pin. This limits generated text but cannot guarantee the relevance of every choice or replace human review.
 
 ## Private reflections
 Journal entries share one encrypted browser vault across the two readers. AES-GCM uses a random IV per write and a key derived with PBKDF2-SHA256, 600000 iterations and a random salt. The passphrase is never saved. No reflections are used for suggestions, requests or chat. Closing the journal or five minutes of inactivity locks it and discards unsaved work. Deleting the last entry resets it. Browser storage loss or a forgotten passphrase cannot be recovered. The lock protects saved data, not an unlocked browser or a compromised device. Avoid concurrent editing in different tabs.
@@ -53,8 +53,13 @@ Use Node 22 with Three.js 0.180.0. Run all suites with `for f in *test.mjs sacre
 
 ## Preparing a Gītā talk
 
-Open the lotus menu, select Give a Gītā talk, then Prepare a Gītā talk. The workspace is at `/krishnaverse/talk.html`. Add passages by reference and arrange them with Move up and Move down. Speaker notes and the passage order stay in this browser’s local storage. Download a self-contained HTML reading copy to keep Sanskrit, the bundled English edition, notes and citation links available offline. The workspace currently uses English interface text. Its return links respect the reader’s language. Present hides speaker notes. Arrow keys change the passage and Escape returns to the editor. Run `node talk.test.mjs` to validate stored selections and citation revisions.
+Open the lotus menu, select Give a Gītā talk, then Prepare a Gītā talk. The workspace is at `/krishnaverse/talk.html`. Add passages by reference and arrange them with Move up and Move down. Speaker notes and the passage order stay in this browser’s local storage. Download a self-contained HTML reading copy with Sanskrit, the selected translation, notes and citation links. Tamil exports also include the English text. Its return links respect the reader’s language. Present hides speaker notes. Arrow keys change the passage and Escape returns to the editor. Run `node talk.test.mjs` to validate stored selections and citation revisions.
 
-The talk workspace supports ?lang=ta and ?lang=en, a shared local draft and Tamil digits. Sixteen Tamil editorial reflections are separate from the Sanskrit and Annie Besant English edition. Projector mode hides notes. Print and offline exports include them.
+The talk workspace supports ?lang=ta and ?lang=en, a shared local draft and Tamil digits. Tamil editorial reflections are separate from the Tamil, Sanskrit and English texts. Projector mode hides notes. Print and offline exports include them.
 
 Book One now has 110 individual illustrations. The new square miniatures use a single WebP per verse. Preview loading is delayed until the illustration enters view. The speaker timer starts with each presentation and the QR button encodes only a public verse link. The optional QR module is qrcode-generator 2.0.4 by Kazuhiko Arase (MIT), loaded locally on demand.
+
+
+## Tamil reading edition
+
+The [Tamil supplement](gita-ta.json) contains all 701 references from `gita.json`. Read [the source notes](gita-ta.md) before changing it. The shared browser module `gita-edition.mjs` requests the supplement once per page. If it fails, the reader and talks retain Sanskrit and English with a Tamil retry message. Keep the credit, source revision and licence in any new reading or download view. Run `node gita-ta.test.mjs` and `node book-navigation.test.mjs` after editing the corpus. Test `#gita/13.1/ta`, Tamil numeral search, a paired Ilangkural download, the talk projector and exported notes.

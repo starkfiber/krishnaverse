@@ -18,7 +18,7 @@ def inputs(modules):
     three=modules/'three'
     if json.loads((three/'package.json').read_text())['version']!='0.180.0':
         raise ValueError('Three.js version mismatch')
-    for name in ('index.html','stars.js','stars.css','lotus.svg','gita.json','atlas.mjs','motion.mjs','sections.mjs','sections.css',
+    for name in ('index.html','stars.js','stars.css','lotus.svg','gita.json','gita-ta.json','gita-ta.md','gita-edition.mjs','atlas.mjs','motion.mjs','sections.mjs','sections.css',
                  'talk.html','talk.css','talk.mjs','talk-data.mjs',
                  'sacred-time/app.mjs','sacred-time/clock.mjs','sacred-time/illumination.mjs','sacred-time/style.css','sacred-time/ages.mjs',
                  'sacred-time/astro.mjs','sacred-time/chakra.mjs','sacred-time/sky.mjs','sacred-time/dawn.mjs','sacred-time/planets.mjs',

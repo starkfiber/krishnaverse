@@ -1,3 +1,4 @@
+import {loadEdition,tamilCredit,tamilCitation,tamilUnavailable} from './gita-edition.mjs?v=17'
 // The five destinations share one language-aware switcher.
 function el(tag,content=''){
  const e=document.createElement(tag)
@@ -87,26 +88,31 @@ function showTalk(panel,list,talk,ta){
   prepare.href='/krishnaverse/talk.html?lang='+(lang==='ta'?'ta':'en')
   body.append(prepare,el('hr'))
   refs.forEach((ref,i)=>{
-   const row=rows?.[i],a=el('a', ['02–05','05–07','07–10'][i]+' min　·　'+ref+' ↗')
+   const row=rows?.[i],a=el('a', ['02–05','05–07','07–10'][i]+(lang==='ta'?' நிமி':' min')+'　·　'+ref+' ↗')
    a.href='/krishnaverse#gita/'+ref+'/'+(lang==='ta'?'ta':'en')
    a.target='_blank';a.rel='noopener';body.append(a)
    if(row){
     const d=el('details'),src=el('a','Annie Besant · 1922 ↗')
     src.href=row.url;src.target='_blank';src.rel='noopener'
-    d.append(el('summary','संस्कृतम् · English'))
-    for(const l of ['sa','en']){const verse=el('p',row[l]);verse.lang=l;d.append(verse)}
+    const translated=lang==='ta'&&row.ta
+    d.append(el('summary',translated?'தமிழ் · संस्कृतम्':'संस्कृतम् · English'))
+    if(lang==='ta'&&!translated)d.append(el('small',tamilUnavailable))
+    for(const l of translated?['ta','sa']:['sa','en']){
+     const verse=el('p',row[l]);verse.lang=l;d.append(verse)
+    }
+    if(translated)d.append(tamilCredit(row.ref))
     d.append(src);body.append(d)
    }
    body.append(el('p',c[8]+' · '+c[i+3]))
   })
   if(rows){
-   const button=el('button',c[6]),citations=rows.map(r=>'Bhagavad Gītā '+r.ref+' — '+r.url).join('\n')+'\n'+credit
+   const button=el('button',c[6]),citations=rows.map(r=>lang==='ta'&&r.ta?'பகவத் கீதை '+r.ref+'\n'+tamilCitation(r.ref)+'\n'+r.url:'Bhagavad Gītā '+r.ref+' — '+r.url).join('\n')+'\n'+credit
    button.onclick=async()=>{try{await navigator.clipboard.writeText(citations);button.textContent=c[7]}catch{button.replaceWith(el('p',citations))}}
    const note=el('small',credit);note.lang='en';body.append(button,note)
   }
  }
  select.onchange=draw;draw();select.focus()
- fetch('/krishnaverse/gita.json').then(r=>r.json()).then(data=>{
+ loadEdition().then(data=>{
   const selected=refs.map(ref=>data.rows.find(r=>r.ref===ref))
   if(!box.isConnected||!selected.every(r=>r&&/^https:\/\/en\.wikisource\.org\/w\/index\.php\?oldid=\d+$/.test(r.url)))return
   rows=selected;credit=data.credit;draw()

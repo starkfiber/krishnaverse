@@ -649,3 +649,46 @@ header button.logo:hover,.garden .top button.logo:hover{color:var(--gold)}
  .versePainting:hover{border-color:var(--gold);background-color:#ffba7410}
  @keyframes kvReveal{from{opacity:0;transform:translateY(5px)}}
 }
+
+/* The source stays next to the verse even in a compact, single-column reader. */
+:is(#story,#content,#walk) .tamilCredit{display:block;letter-spacing:normal;text-transform:none;font:13px/1.8 system-ui;overflow-wrap:anywhere;margin:8px 0 16px;color:var(--mist)}
+:is(#story,#content,#walk) .tamilCredit a{display:inline;font:inherit;margin:0;color:#b5e1da;text-underline-offset:3px}
+#story .translation:lang(ta),#story>p.translation:lang(ta){font:clamp(17px,1.28vw,22px)/1.88 system-ui;letter-spacing:normal;overflow-wrap:anywhere;margin:.65em 0;color:#fff3d9}
+#story .verseThought{margin:1.1rem 0;border-inline-start:2px solid var(--gold);padding-inline-start:1rem;color:var(--mist)}
+#story .verseThought p:lang(ta){font:16px/1.72 system-ui}
+#story .verseThought small,#story .verseActions:lang(ta) button{letter-spacing:normal}
+#story .verseActions{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center}
+#story .verseActions button{font-size:.9rem;min-height:42px;padding:.55em .85em}
+#story .verseActions a{font-size:.92rem;line-height:1.7}
+#story details.parallel{padding:.45rem 0}
+#story details.parallel p{font:1.12rem/1.55 Georgia,serif}
+#content .resultText{display:block;line-height:1.75;overflow-wrap:anywhere}
+#content .resultText:lang(ta){letter-spacing:normal}
+#content.reading .searchResult{display:block;width:100%;height:auto;white-space:normal;text-align:start;padding:.8rem}
+#content.reading .searchResult b{color:var(--gold)}
+#content .searchResult mark{background:#ffe3ac;color:#13233a;border-radius:.2em}
+#content.reading .resultText:lang(sa){white-space:pre-line}
+#content.reading .searchResult:lang(ta){font:16px/1.8 system-ui}
+#content.reading .pair{display:grid;width:100%;text-align:start;gap:.25em;padding:1rem;margin-block:.65rem;white-space:normal;overflow-wrap:anywhere}
+#content.reading .pair strong,.pairPreview strong{color:var(--gold)}
+#content.reading .pair span{color:var(--mist)}
+#content.reading .pair small{text-align:end}
+#content.reading .pairPreview{padding-block:1rem;border-bottom:1px solid var(--line)}
+#content.reading .pairPreview p{margin:.5rem 0}
+#content.reading .pairPreview button{min-width:5rem}
+#play:lang(ta){max-width:100%;font-family:system-ui}
+#story .versePainting img:not([src]){visibility:hidden}
+#gitaFocus{font:14px/1.5 system-ui;border:0;background:transparent;color:var(--gold);min-height:44px}
+.gitaFocus #sky{display:none}
+.gitaFocus main:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);width:min(92%,760px);margin-inline:auto;overflow:hidden}
+.gitaFocus #pane{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.gitaFocus #pane article{padding:0 .25rem 1rem 0;border:0;overflow:auto;max-height:100%}
+.gitaFocus #pane .controls{margin-inline:0}
+.gitaFocus #gitaFocus{justify-self:start;padding-inline:0}
+.gitaFocus #gitaFocus::before{content:'← ';font-family:system-ui}
+.gitaFocus #story>p.translation:lang(ta){font-size:clamp(18px,1.5vw,23px)}
+@media(max-width:950px){
+ #sky .tools:has(#gitaFocus){inset-inline:0;justify-content:space-between;pointer-events:none}
+ #sky .tools:has(#gitaFocus) button{pointer-events:auto}
+ #gitaFocus{font-size:12px;padding-inline:2px}
+}

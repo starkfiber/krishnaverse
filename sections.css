@@ -44,3 +44,9 @@ dialog.kvSections .kvSpeaker button,dialog.kvSections .kvSpeaker select{display:
 .kvSpeaker a,.kvSpeaker summary{color:#ffd98e;font:15px/1.6 system-ui;cursor:pointer}
 .kvSpeaker details{padding:10px 0;border-bottom:1px solid #ffffff24}
 .kvSpeaker small{display:block;color:#c7d5e8;font:13px/1.5 system-ui;margin:14px 0}
+
+.kvSpeaker .tamilCredit{display:block;line-height:1.8;letter-spacing:normal;text-transform:none}
+.kvSpeaker .tamilCredit a{display:inline;font-size:inherit;line-height:inherit}
+.kvSpeaker details p:lang(ta){font:16px/1.8 system-ui;overflow-wrap:anywhere}
+#page .tamilCredit{display:block;letter-spacing:normal;text-transform:none;font:13px/1.8 system-ui;margin-block:10px}
+#page .tamilCredit a{font-size:inherit}

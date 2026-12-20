@@ -1,3 +1,4 @@
+import {loadEdition,tamilCredit,tamilRevision,tamilUnavailable} from './gita-edition.mjs?v=17'
 import {reflections,editionSource,parseReference,restorePassages,storageKey} from './talk-data.mjs'
 
 const byId=id=>document.getElementById(id)
@@ -84,8 +85,10 @@ function passageCard(item,index,editable){
  heading.tabIndex=-1
  const sanskrit=element('p',row.sa)
  sanskrit.lang='sa'
- const translation=element('p',row.en)
- translation.lang='en'
+ const ta=tamil&&!!row.ta
+ const translation=element('p',ta?row.ta:row.en)
+ translation.className='translation'
+ translation.lang=ta?'ta':'en'
  const notes=element('div')
  notes.className='notes'
  notes.append(element('h3',t('Speaker notes','பேச்சாளர் குறிப்புகள்')),element('p',item.note))
@@ -93,13 +96,25 @@ function passageCard(item,index,editable){
  const references=element('div')
  references.className='references'
  references.append(sourceLink(t('Read in Krishnaverse','கீதையில் படிக்க'),new URL('#gita/'+item.ref+'/'+(tamil?'ta':'en'),reader)))
- if(editionSource(row.url))references.append(sourceLink(t('Source revision · ','மூலப் பதிப்பு · ')+row.rev,row.url))
+ if(ta)references.append(sourceLink('பாரதியார் · தமிழ் விக்கிமூலம் ↗',tamilRevision(item.ref)))
+ if(editionSource(row.url))references.append(sourceLink(t('Source revision · ','சமஸ்கிருதம் · ')+row.rev,row.url))
  card.append(heading,sanskrit)
- if(tamil){
-  if(reflections[item.ref])card.append(element('small','தமிழ்ச் சிந்தனை'),element('p',reflections[item.ref]))
-  card.append(element('small','ஆங்கில மொழிபெயர்ப்பு · Annie Besant'))
+ if(tamil&&!ta)card.append(element('small',tamilUnavailable))
+ card.append(translation)
+ if(ta&&reflections[item.ref]){
+  const thought=element('aside')
+  thought.className='thought'
+  thought.append(element('small','சிந்தனை'),element('p',reflections[item.ref]))
+  card.append(thought)
  }
- card.append(translation,notes,references)
+ if(ta){
+  const parallel=element('details'),english=element('p',row.en)
+  parallel.className='parallel'
+  english.lang='en'
+  parallel.append(element('summary','English · Annie Besant'),english)
+  card.append(parallel)
+ }
+ card.append(notes,references)
  if(!editable)return card
  const editor=element('div')
  editor.className='editing'
@@ -140,7 +155,16 @@ function passageCard(item,index,editable){
  return card
 }
 
+function attribution(){
+ const node=element('div')
+ if(tamil&&edition.get('1.1')?.ta)node.append(tamilCredit())
+ const original=element('small',credit)
+ original.lang='en'
+ node.append(original)
+ return node
+}
 function draw(){
+ byId('credit').replaceChildren(attribution())
  byId('outline').replaceChildren(...passages.map(({ref})=>{
   const button=element('button',ref)
   button.onclick=()=>byId('verse-'+ref).querySelector('h2').focus()
@@ -243,9 +267,9 @@ byId('save').onclick=()=>{
  viewport.name='viewport'
  viewport.content='width=device-width, initial-scale=1'
  output.head.append(viewport)
- const style=element('style','body{max-width:46rem;margin:2rem auto;padding:0 1rem;font:1rem/1.6 system-ui;color:#211e1b}article{border-top:1px solid #888;padding:1rem 0}p{white-space:pre-wrap;overflow-wrap:anywhere}[lang=sa]{font-size:1.2em}a+a{margin-left:1rem}@media print{article{break-inside:avoid}a{color:inherit}}')
+ const style=element('style','body{max-width:46rem;margin:2rem auto;padding:0 1rem;font:1rem/1.8 system-ui;color:#211e1b}article{border-top:1px solid #888;padding:1rem 0}p{white-space:pre-wrap;overflow-wrap:anywhere}[lang=sa]{font-size:1.2em}.tamilCredit{display:block;margin:1em 0}.references a{margin-right:1rem}@media print{article{break-inside:avoid}a{color:inherit}}')
  output.head.append(style)
- output.body.append(element('h1',t('My Gītā talk','என் கீதை உரை')),...passages.map((item,index)=>passageCard(item,index,false)),element('p',credit))
+ output.body.append(element('h1',t('My Gītā talk','என் கீதை உரை')),...passages.map((item,index)=>passageCard(item,index,false)),attribution())
  const url=URL.createObjectURL(new Blob(['<!doctype html>\n',output.documentElement.outerHTML],{type:'text/html;charset=utf-8'}))
  const link=sourceLink('Download',url)
  link.download=t('gita-talk.html','gita-talk-ta.html')
@@ -279,16 +303,13 @@ byId('language').disabled=byId('add').disabled=true
 controls.forEach(id=>byId(id).disabled=true)
 status.textContent=t('Opening the Gītā edition…','கீதை திறக்கப்படுகிறது…')
 try{
- const response=await fetch(new URL('./gita.json',location.href))
- if(!response.ok)throw new Error('Edition unavailable')
- const data=await response.json()
+ const data=await loadEdition()
  edition=new Map(data.rows.map(row=>[row.ref,row]))
  credit=data.credit
  byId('language').disabled=byId('add').disabled=false
  let raw=null
  try{raw=localStorage.getItem(storageKey)}catch{}
  passages=restorePassages(raw,edition)
- byId('credit').textContent=credit
  status.textContent=''
  draw()
 }catch{

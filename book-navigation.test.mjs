@@ -3,6 +3,7 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {runInNewContext} from 'node:vm'
+import {license,tamilCitation,tamilRevision} from './gita-edition.mjs'
 import {route} from './sprint-7/sequence.mjs'
 import {fromHash} from './sacred-time/clock.mjs'
 import {beats} from './sprint-7/story.mjs'
@@ -16,6 +17,8 @@ const rows=JSON.parse(source.split(',pairs=')[1].split(',titles=')[0]).map(([ref
  get question(){return ctx.tamil?ta:en}
 }))
 const edition=new Map(JSON.parse(readFileSync(new URL('gita.json',import.meta.url),'utf8')).rows.map(r=>[r.ref,r]))
+const translations=JSON.parse(readFileSync(new URL('gita-ta.json',import.meta.url),'utf8'))
+for(const row of edition.values())row.ta=translations[row.ref]
 const location={hash:''},historyStack=[],memory=new Map()
 const history={
  state:null,
@@ -35,8 +38,9 @@ const nodes=new Map(),$=key=>{
  if(!nodes.has(key))nodes.set(key,el(key))
  return nodes.get(key)
 }
-const ctx={
- rows,printed,titles,location,history,$,el,edition,document:{documentElement:{},body:el('body')},book:true,ik:true,name:'Ilangkural',
+const ctx={anim:null,
+ rows,printed,titles,location,history,$,el,edition,license,tamilCitation,
+ tamilCredit:ref=>el('small',tamilRevision(ref)),document:{documentElement:{},body:el('body')},book:true,ik:true,name:'Ilangkural',
  stage:$('#stage'),box:$('#content'),window:{},
  dialog:{close(){this.open=false},showModal(){this.open=true}},pref:key=>memory.get(key),remember:(key,value)=>memory.set(key,value),
  tamil:false,walk:null,saved:new Set(),draw(){},pos:0
@@ -167,11 +171,19 @@ for(const language of [false,true]){
   assert.equal(readerEntry(new URL(gita.href,'http://127.0.0.1').hash,false).ref,r.bg)
   assert.equal(ctx.readerHref(r.ref,true),'/krishnaverse/ilangkural#book/'+r.ref+'/'+lang)
   pair.onclick()
-  const [, ,pairedNote, ,sanskrit,translation,link,tools]=ctx.box.children
+  const [, ,pairedNote, ,sanskrit]=ctx.box.children
+  const translation=ctx.box.children.find(n=>n.className==='translation')
+  const [link,tools]=ctx.box.children.slice(-2)
   assert.equal(sanskrit.lang,'sa')
   assert.equal(sanskrit.textContent,edition.get(r.bg).sa)
-  assert.equal(translation.lang,'en')
-  assert.equal(translation.textContent,edition.get(r.bg).en)
+  assert.equal(translation.lang,lang)
+  assert.equal(translation.textContent,edition.get(r.bg)[lang])
+  if(language){
+   assert.ok(ctx.box.children.some(n=>n.textContent===tamilRevision(r.bg)))
+   const parallel=ctx.box.children.find(n=>n.className==='parallel')
+   assert.equal(parallel.children[1].textContent,edition.get(r.bg).en)
+   assert.ok(bookMatches(edition.get(r.bg).ta).includes(r))
+  }
   assert.equal(link.href,gita.href)
   assert.equal(note.lang,lang)
   const copy=note.children[1].textContent
@@ -182,6 +194,8 @@ for(const language of [false,true]){
   assert.equal(tools.children.length,2)
   assert.equal(actions.children[2].textContent,tools.children[1].textContent)
   const file=ctx.bookText(r)
+  assert.ok(file.includes(edition.get(r.bg)[lang])&&file.includes(license))
+  if(language)assert.ok(file.includes(tamilRevision(r.bg)))
   assert.ok(file.includes(copy)&&file.includes(ta)&&file.includes(gita.href)&&file.includes('IK · Infinite Krishna'))
   assert.equal(bookEnglish(r.ref),r.ref==='8.7'?'In a blink he dives deep, and becomes a child of the shore.':en)
   assert.equal(bookMatches(r.ref.replace('.',':'))[0],r)

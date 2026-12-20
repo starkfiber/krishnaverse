@@ -3,7 +3,7 @@
 body{margin:0;background:radial-gradient(ellipse at top right,#202e45,var(--paper) 55%);color:var(--text);font:1rem/1.55 system-ui,sans-serif;min-height:100vh}
 header,main{max-width:850px;margin:auto;padding:clamp(1rem,4vw,2rem)}
 header{display:flex;flex-wrap:wrap;gap:.5rem 1rem;justify-content:space-between;border-bottom:1px solid var(--rule)}
-header span,p#credit{color:var(--muted)}
+header span,#credit{color:var(--muted)}
 a{color:var(--accent);text-underline-offset:.22em}
 h1,h2{font-family:Georgia,serif;line-height:1.25}
 h1{font-size:clamp(2rem,6vw,3.5rem);font-weight:normal;margin:.25em 0}
@@ -34,7 +34,7 @@ a + a{margin-inline-start:1rem}
  main{max-width:none;padding:0}
  article{border:0;border-bottom:1px solid #777;border-radius:0;padding:.5rem 0;break-inside:avoid}
  article[hidden]{display:block!important}
- h1,article h2,p#credit,a{color:black}
+ h1,article h2,#credit,a{color:black}
 }
 header{align-items:center;padding-block:.75rem}
 #home{text-decoration:none}
@@ -96,3 +96,18 @@ h2:lang(ta){font-size:1.25em}
 #share a{display:block;margin:1rem;overflow-wrap:anywhere}
 #clock{font-variant-numeric:tabular-nums;color:var(--accent)}
 @media(max-width:600px){#clock{flex-basis:100%;text-align:center}#transport button{padding:.45rem}}
+#credit{overflow-wrap:anywhere;font-size:.85rem}
+#credit .tamilCredit{display:block;margin-bottom:.5rem;font-size:1em}
+#credit .tamilCredit a{margin:0}
+article p.translation:lang(ta){line-height:1.8;font-weight:500}
+article .thought{border-inline-start:2px solid #ca995c;padding-inline-start:1rem}
+article .thought p{margin:.4rem 0 1rem}
+article .parallel{margin:1rem 0;color:var(--muted)}
+article .parallel summary{cursor:pointer;color:var(--accent)}
+.presenting .thought,.presenting .parallel{display:none}
+@media print{article .parallel{display:none}}
+@media screen and (max-width:480px){
+ .presenting article [lang=sa]{font-size:1rem;line-height:1.65}
+ .presenting article{margin-block:.25rem}
+ .presenting #transport{padding-block:.45rem max(.45rem,env(safe-area-inset-bottom))}
+}

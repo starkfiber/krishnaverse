@@ -30,7 +30,7 @@ Krishnaverse is a community initiative from **Stark Fiber Engineering**. We want
 | [04　Vishvarūpa](https://starkfiber.my/krishnaverse#darshan/request/en) | Hear Arjuna’s question in Chapter 11. Fly into the vision, pause at one of ten readings and return to Krishna beside the chariot. |
 | [05　Little Krishna](https://starkfiber.my/krishnaverse#kids/1/en) | Read a story together. Let a child retell it, then choose a song or chant from the same chapter. |
 
-Open the lotus beside the title to change journeys. Choose **தமிழ்** to follow the reflections in Tamil. The still view keeps the readings available when motion is uncomfortable.
+Open the lotus beside the title to change journeys. Choose **தமிழ்** to read [all 701 verses in Tamil](https://starkfiber.my/krishnaverse#gita/2.47/ta). Find a Tamil word or enter a verse number such as ௨.௪௭. The still view keeps the readings available when motion is uncomfortable.
 
 ## Through Arjuna’s eyes
 
@@ -59,13 +59,13 @@ Choose **Fly into the vision** to follow three moments through the [real-time st
 
 ## Give a ten-minute talk
 
-Open the lotus menu in the [Gītā reader](https://starkfiber.my/krishnaverse#gita/2.47/en) and choose **Give a Gītā talk**. Ask who planted a tree that once gave you shade. Give listeners two minutes to remember, then read 2.47 on action, 2.48 on steadiness and 3.19 on duty. Expand a passage for Sanskrit and English. Copy the edition links for your audience.
+Open the lotus menu in the [Gītā reader](https://starkfiber.my/krishnaverse#gita/2.47/en) and choose **Give a Gītā talk**. Ask who planted a tree that once gave you shade. Give listeners two minutes to remember, then read 2.47 on action, 2.48 on steadiness and 3.19 on duty. Expand a passage for Sanskrit and the selected translation. Copy the edition links for your audience.
 
-The questions are reflections. The verse text stays with its edition when you switch languages. The first **Malay, Japanese and German** questions are available for community review in the talk menu. The main journeys remain in English and Tamil.
+The questions are reflections. The [Tamil talk workspace](https://starkfiber.my/krishnaverse/talk.html?lang=ta) includes Bharati’s Tamil text, the Sanskrit and an expandable English translation. Download a copy with your speaker notes to use offline. The first **Malay, Japanese and German** questions are available for community review in the talk menu. The main journeys remain in English and Tamil.
 
 ## A passage you can trace
 
-The [reader data](gita.json) contains 701 numbered entries across 18 chapters in this edition, including 13.1. Each carries a link to a specific source revision. Cite the passage, translator and edition when you teach. Identify the orchard, the ten readings and the cross-book connections as interpretations.
+The [reader data](gita.json) contains 701 numbered entries across 18 chapters in this edition, including 13.1. Each carries a link to a specific source revision. The [Tamil reading edition](gita-ta.md) adapts C. Subramania Bharati’s translation from Tamil Wikisource under CC BY-SA 4.0. Cite the passage, translator and edition when you teach. Identify the orchard, the ten readings and the cross-book connections as interpretations.
 
 The text follows [Annie Besant’s fourth edition, 1922](https://en.wikisource.org/wiki/Bhagavad-Gita_(Besant_4th)). The adapted transcription credits English Wikisource contributors under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). We normalised spacing, removed notes and English numbering, and grouped passages by Sanskrit number. Ilangkural retains IK’s authorship. Its 109 printed English lines are joined by a labelled adaptation at 8.7. Separate rights apply to the artwork and manuscript.
 
