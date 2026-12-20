@@ -292,7 +292,32 @@ export function start(){
  function menu(single){
   if(typeof single==='number'){
    open(moments[single][0][k])
-   reflections($('body'),single)
+   const body=$('body')
+   const ref=['1.9','11.9','4.8','1.4','8.1','1.10','2.3','5.4','5.9','2.8'][single]
+   const image=document.createElement('img')
+   image.className='visionPlate'
+   image.alt=''
+   image.onerror=()=>image.remove()
+   image.src='/krishnaverse/paintings/ik-'+ref+'-420.webp'
+   const label=document.createElement('small')
+   label.textContent=(single+1)+' / 10 · '+tr('Within the vision','திருக்காட்சியின் ஆழத்தில்')
+   body.append(label,image)
+   reflections(body,single)
+   const partner=document.createElement('a')
+   partner.href='/krishnaverse/ilangkural#book/'+ref+'/'+(k?'ta':'en')
+   partner.textContent=tr('Companion painting · Ilangkural ','இணை ஓவியம் · இளங்குறள் ')+ref+' ↗'
+   body.append(partner)
+   const nav=document.createElement('div')
+   nav.className='visionNav'
+   for(const step of [-1,1]){
+    const next=single+step
+    if(!moments[next])continue
+    const b=document.createElement('button')
+    b.textContent=step<0?tr('← Previous','← முந்தையது'):tr('Next →','அடுத்தது →')
+    b.onclick=()=>menu(next)
+    nav.append(b)
+   }
+   body.append(nav)
    return
   }
   open(tr('Ten ways of seeing','பத்துப் பார்வைகள்'))
@@ -309,6 +334,11 @@ export function start(){
   const heading=document.createElement('h3')
   heading.textContent=tr('Within the vision','திருக்காட்சியின் ஆழத்தில்')
   piece.append(heading)
+  const tour=document.createElement('button')
+  tour.className='item visionTour'
+  tour.textContent=tr('Ten illustrated moments →','பத்து ஓவியங்களின் வழியே →')
+  tour.onclick=()=>menu(0)
+  piece.append(tour)
   reflections(piece)
  }
  function reflections(piece,single){
